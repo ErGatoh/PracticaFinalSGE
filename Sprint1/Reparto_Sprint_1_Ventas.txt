@@ -1,59 +1,55 @@
-SPRINT 1 - GRUPO 3: VENTAS Y FACTURACION
-(Semanas 2 y 3 del PDF: programar el nucleo del modulo y mostrarlo funcionando por separado)
+SPRINT 1 - GRUPO 3: VENTAS Y FACTURACIÓN
+Semanas 2 y 3. Objetivo: demostrar que el módulo de Ventas funciona por separado.
 
-PERSONA A - CREAR Y MODIFICAR PEDIDOS
-- Crear PedidoVenta y LineaPedidoVenta, sus repositorios, servicios y controladores REST.
-- Permitir crear, consultar, filtrar y modificar pedidos; editar solo cuando esten en BORRADOR.
-- Calcular descuentos, base imponible, IVA por linea y total con BigDecimal y redondeo HALF_UP a 2 decimales.
-- Guardar una copia de la descripcion, precio e IVA del producto para que cambios posteriores no alteren el pedido.
-- Preparar las validaciones de cliente (CRM, I1) y comercial (RRHH, I3), con simulaciones mientras no esten disponibles sus servicios.
-- Hacer el listado de pedidos con filtros y el formulario con lineas dinamicas y calculo de totales en pantalla.
-- Probar las reglas y los calculos de esta parte.
+leer primero las páginas marcadas en tu enunciado del pdf antes de hacer las cosas
 
-PERSONA B - CONTROLAR LOS ESTADOS DEL PEDIDO
-- Programar las acciones de confirmar, servir y cancelar, respetando el diagrama de estados acordado.
-- Permitir confirmar solo con al menos una linea y cliente ACTIVO.
-- Permitir cancelar desde BORRADOR o CONFIRMADO; impedir transiciones no permitidas.
-- Preparar el servicio del pedido para registrar las salidas de Inventario (I2). En este sprint se puede simular esa dependencia respetando el contrato.
-- Preparar el caso de stock insuficiente con respuesta 409 y un mensaje comprensible.
-- Hacer la pantalla de detalle del pedido con estado, lineas, importes y botones de transicion.
-- Probar las transiciones y mostrar los errores en la pantalla.
+BASE COMPARTIDA PARA EMPEZAR EN PARALELO (PDF, págs. 10–13, 15 y 23–24)
 
-PERSONA C - GESTIONAR FACTURAS Y COBROS
-- Crear Factura y Cobro, sus repositorios, servicios y controladores REST.
-- Emitir facturas solo de pedidos SERVIDOS y coordinar con B el paso del pedido a FACTURADO.
-- Implementar numeracion correlativa anual de facturas, vencimiento a 30 dias y anulacion segun el contrato acordado.
-- Registrar cobros sin superar el total; pasar la factura a COBRADA al completar el importe y a VENCIDA si vence con importe pendiente.
-- Coordinar con A la numeracion anual de pedidos: PV-2026-0001 y F-2026-0001, sin huecos.
-- Hacer el listado de facturas, la vista imprimible con CSS @media print y el formulario de cobros.
-- Probar emision, vencimientos, anulacion y limites de cobro.
+Estas son las convenciones internas de este sprint. docs/openapi.yaml define el JSON y las rutas.
 
-PERSONA D - PREPARAR LA BASE COMUN DE SU PAQUETE
-- El paquete D del PDF incluye estadisticas, consulta I9 para RRHH, CSV, CORS, Docker y cuadro de mando con Chart.js.
-- Para Sprint 1, preparar el layout y el menu comun de la web, coordinando las pantallas de A, B y C.
-- Configurar CORS para permitir que la web consulte la API durante la ejecucion local.
-- Dejar acordados con el equipo los datos y operaciones que necesitara su paquete, respetando OpenAPI.
-- Preparar la estructura de su parte de backend y frontend sin dar por implementadas las funciones pendientes.
-- La implementacion de estadisticas y cuadro de mando, las integraciones reales y Docker se completan en Sprint 2, segun la planificacion del PDF.
-- El PDF no desglosa D por sprint: esta preparacion es una organizacion interna, no un entregable adicional exigido por el profesor.
+- Estructura: ventas-service/ para Spring Boot y ventas-web/ para HTML/CSS/JS. Jorge prepara el arranque mínimo de Spring Boot y la configuración de MySQL. Marian prepara el esqueleto web. Cada responsable añade sus archivos y evita duplicar los compartidos.
 
-IMPORTANTE PARA LOS CUATRO
-- Este reparto sigue las letras del apartado 7.3 del PDF, no las tareas A/B/C/D del Sprint 0. No hay personas asignadas todavia.
-- Partir de los UML y del contrato revisados. No cambiar nombres, datos o reglas compartidas por separado.
-- Usar Java 21, Spring Boot 3.x, Maven y MySQL 8.4; frontal HTML/CSS/JS sin frameworks.
-- Organizar el backend por capas. Los controladores devuelven DTO, no entidades JPA.
-- Preparar entre todos la conexion a la base de datos propia y los datos iniciales necesarios, respetando los identificadores maestros comunes del PDF.
-- Mantener la estructura web comun y centralizar las llamadas fetch en js/api.js y la URL en js/config.js.
-- Devolver los errores con el formato comun y mostrarlos en la web.
-- Si falta un servicio externo, usar datos simulados que respeten el contrato y dejar claro que son simulaciones. No acceder a bases de datos de otros grupos.
-- Cada responsable desarrolla y comprende backend y frontend de su funcionalidad. Cada uno prepara las pruebas de sus reglas.
-- Incluir al menos un test por regla de negocio con JUnit 5/Mockito y una coleccion Postman del modulo en docs/postman.json.
-- Documentar brevemente lo hecho, como ejecutarlo y lo pendiente. Mantener el diario individual con tareas, horas reales, problemas y soluciones.
-- Trabajar con ramas y pull requests; cada integrante hace sus commits con su propia cuenta.
-- Antes de la entrega, ejecutar juntos el recorrido de pedido, transiciones, factura y cobro sobre la base de datos propia.
-- Entrega E2: tag v0.1 y demo del modulo aislado. No es todavia la demo de integracion real entre grupos.
-- Pendiente de Sprint 2: clientes REST e integraciones reales, resiliencia entre servicios, estadisticas y BI, Docker y publicacion de imagenes.
+- Jorge publica primero el modelo y repositorio comunes: PedidoVenta, LineaPedidoVenta, PedidoVentaRepository y EstadoPedidoVenta. Estados: BORRADOR, CONFIRMADO, SERVIDO, FACTURADO y CANCELADO. Para la API, el esquema del estado se llama EstadoPedido y usa los mismos valores.
 
-REFERENCIA
-- PDF: apartado 7.3, paginas 22-24 (Ventas y paquetes A-D); apartado 9, pagina 34 (alcance y entrega del Sprint 1).
-- Las tareas de layout y CORS adelantadas para D son una adaptacion organizativa a Sprint 1. La planificacion oficial deja BI, integracion y Docker para Sprint 2.
+- Entrada PedidoEntrada: clienteId, comercialId, observaciones (opcional) y lineas con productoId, cantidad y descuento. Respuesta Pedido: id, numero, fecha, clienteId, comercialId, estado, observaciones, lineas, baseImponible, totalIva y total. El backend calcula los importes. IDs Long, fechas ISO e importes BigDecimal.
+
+- Jorge y Adrián separan alta/edición y transiciones en servicios distintos. Usan el mismo modelo, repositorio y respuesta Pedido. Jorge se encarga de GET y POST /api/pedidos y de GET y PUT /api/pedidos/{id}. Adrián se encarga de los POST /api/pedidos/{id}/confirmar, /servir y /cancelar.
+
+- Facturación usa un servicio interno que implementa Adrián con dos operaciones: PedidoVenta obtenerPedidoServido(Long pedidoId) y void marcarFacturado(Long pedidoId). El pedido se obtiene con sus líneas e importes ya calculados. Devuelve 404 si no existe y 409 si la transición no procede. Manuel coordina ambas llamadas y la creación de la factura en una única transacción de la base de datos de Ventas.
+
+- Marian publica js/config.js con API_BASE_URL (por defecto http://localhost:8083/api) y js/api.js con apiFetch(ruta, { method, body } = {}). La ruta empieza por /pedidos o /facturas, sin repetir /api. method es GET por defecto y body es un objeto que se envía como JSON. La función devuelve el JSON de éxito y, ante un error HTTP, lanza un Error con status y el message del servidor.
+
+- Pantallas: Marian mantiene index.html y el menú común. Jorge crea pedidos.html y pedido-formulario.html. Adrián crea pedido-detalle.html. Manuel crea facturas.html y factura-detalle.html con impresión y cobro. El detalle y la edición reciben ?id=<id>. Cada pantalla tiene su propio módulo JS.
+
+- Datos comunes para simulaciones: clienteId 3 (Academia Tormes, ACTIVO), comercialId 2 (rol COMERCIAL) y productoId 2 (MON-024, stock inicial 6 en el PDF, pág. 13). Usad cantidad 2 para un caso correcto y 7 para stock insuficiente con el stock reiniciado. Tomad del ejemplo de OpenAPI el precio e IVA de prueba. Los datos simulados se usan solo en desarrollo y pruebas.
+
+JORGE · A — PEDIDOS (PDF, págs. 23–24)
+- Crear PedidoVenta y LineaPedidoVenta. Implementar alta, listado con filtros, consulta y edición solo en BORRADOR.
+- Validar cliente, comercial y productos con datos simulados cuando corresponda. Guardar descripción, precio e IVA en cada línea. Calcular descuento, base, IVA y total con BigDecimal y HALF_UP a dos decimales. Numerar los pedidos de forma correlativa por año.
+- Crear el listado y el formulario web con líneas editables y totales visibles. Probar cálculos, validaciones y edición.
+- Para arrancar por tu cuenta, prueba alta, consulta y edición sobre pedidos BORRADOR con los datos comunes. Usa las simulaciones de CRM, RRHH y consulta de productos.
+
+ADRIÁN · B — ESTADOS DEL PEDIDO (PDF, págs. 23–24 y 31)
+- Confirmar, servir y cancelar siguiendo el diagrama de estados. Confirmar requiere al menos una línea y cliente activo. Cancelar solo desde BORRADOR o CONFIRMADO.
+- Simular la salida de Inventario al servir. Si falta stock, devolver 409 y conservar el estado CONFIRMADO.
+- Crear el detalle del pedido con sus líneas, importes, estado y acciones disponibles. Probar transiciones válidas e inválidas.
+- Para arrancar por tu cuenta, usa pedidos de prueba ya creados en BORRADOR o CONFIRMADO y simula el repositorio y las respuestas externas en los tests. Puedes preparar el detalle con el ejemplo Pedido del contrato mientras se implementa la consulta real.
+
+MANUEL · C — FACTURAS Y COBROS (PDF, págs. 23–24)
+- Crear Factura y Cobro. Emitir una factura desde un pedido SERVIDO y marcar el pedido FACTURADO al emitirla. Aplicar la numeración anual y el vencimiento a 30 días.
+- Registrar cobros sin superar el importe pendiente. Gestionar los estados de factura y la anulación según el contrato.
+- Crear listado, vista imprimible y formulario de cobro. Probar emisión, vencimiento, anulación y límites de cobro.
+- Para arrancar por tu cuenta, simula las dos operaciones del servicio de pedidos con un pedido SERVIDO de ejemplo y prueba también el rechazo de un CONFIRMADO. El detalle de factura usa los datos del listado que devuelve el contrato.
+
+MARIAN · D — BASE COMÚN (PDF, págs. 12, 15, 24 y 34)
+- Preparar el menú y el diseño común de la web. Enlazar las pantallas de pedidos y facturas conforme estén disponibles.
+- Centralizar las llamadas a la API en js/api.js y su dirección en js/config.js. Configurar CORS en el backend para que la web pueda usar la API en local.
+- Reunir la colección Postman en docs/postman.json. Cada responsable aporta los casos de su parte. El menú, CORS y esta coordinación son el reparto interno de D para Sprint 1.
+- Para arrancar por tu cuenta, prueba el menú desde index.html y apiFetch con respuestas de ejemplo. Usa CORS_ALLOWED_ORIGINS para los orígenes permitidos y enlaza las pantallas con los nombres pactados conforme se incorporen.
+
+ACUERDOS Y ENTREGA COMÚN (PDF, págs. 10–15 y 34)
+- Partir de docs/openapi.yaml y los UML de Sprint 0. Revisar juntos los cambios que afecten a nombres, datos o reglas compartidas.
+- Compartir pronto los archivos base, los nombres y las firmas de esta hoja. Durante el desarrollo, usar sustitutos de prueba para las partes que aún no estén disponibles. Al integrar, conectar las implementaciones reales de Ventas y conservar las simulaciones de los otros módulos.
+- Usar Java 21, Spring Boot, Maven y MySQL para el backend, y HTML/CSS/JS para la web. Cargar datos de prueba y simular las dependencias externas respetando sus contratos. Cada persona escribe pruebas para las reglas de su parte.
+- Demostrar juntos el recorrido pedido → confirmar → servir → facturar → cobrar, más un caso de stock insuficiente. Entrega E2: demo del módulo aislado y etiqueta v0.1.
+- Las integraciones reales, el cuadro de mando y la dockerización del módulo corresponden al Sprint 2 (PDF, pág. 34).

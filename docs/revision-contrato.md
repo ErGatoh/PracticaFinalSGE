@@ -49,7 +49,7 @@ Los identificadores fiscales y precios de los ejemplos son ilustrativos, no dato
 
 Flujo de la figura 14: creación → BORRADOR; confirmar → CONFIRMADO; servir → SERVIDO; crear factura → FACTURADO. Cancelar solo desde BORRADOR o CONFIRMADO. FACTURADO y CANCELADO son finales.
 
-El contrato coincide con los modelos de referencia del PDF. La revisión contra los diagramas reales de Adrián y Marian queda pendiente porque no están en esta carpeta. No se presupone que los hayan revisado o aprobado.
+El contrato coincide con los modelos de referencia del PDF. Los diagramas recibidos están enlazados en el README. La secuencia comprueba la existencia del cliente al crear el pedido; el contrato también exige que esté ACTIVO. No se presupone que los hayan revisado o aprobado.
 
 ## Compatibilidad entre grupos
 
@@ -88,7 +88,9 @@ Una transacción MySQL local no puede deshacer movimientos ya aceptados por Inve
 3. Subirlo al repositorio del módulo y, mediante el flujo de la clase, al repositorio común `erp-integracion/contratos/` usando el nombre de archivo que acuerde el comité.
 4. Tras H1, proponer cualquier cambio mediante PR en `erp-integracion` y obtener aprobación de los grupos consumidores.
 
-No se ha realizado ninguna publicación ni comunicación a los compañeros desde esta carpeta. No hay remoto Git configurado aquí: esta entrega local queda lista para incorporar al repositorio del grupo.
+El repositorio del grupo es https://github.com/ErGatoh/PracticaFinalSGE. Sigue pendiente confirmar la entrega al repositorio común y la aprobación H1.
+
+Jorge propone presentar la versión 0.1.0 de `docs/openapi.yaml` como base para H1. Se mantienen las decisiones de diseño documentadas arriba para su revisión por el comité y los grupos consumidores.
 
 ## Ayuda de IA
 

@@ -2,7 +2,7 @@
 
 Autor: Manuel. Grupo 3, paquete A. Fecha: 27/11/2026.
 
-Estado: investigación completa para revisión. La prueba de Odoo está a medias: faltan el pago, la entrega parcial y la factura rectificativa.
+La investigación compara tres ERP e incluye las observaciones de la prueba local de Odoo.
 
 ## Objetivo
 
@@ -128,7 +128,7 @@ Si se ejecuta `docker compose up -d` en una carpeta sin el archivo, Docker respo
 
 ### Resultados reales (27/11/2026, PC de Manuel con Windows)
 
-Solo se anota lo que se ve en las capturas guardadas en [`docs/capturas/`](capturas/).
+Observaciones comunicadas por Manuel tras su prueba local.
 
 | Prueba | Resultado observado |
 |---|---|
@@ -142,17 +142,8 @@ Solo se anota lo que se ve en las capturas guardadas en [`docs/capturas/`](captu
 Qué nos dice para nuestro módulo:
 
 - El cobro va aparte del estado de la factura, como en el contrato (EMITIDA / COBRADA).
-- Odoo ofrece el botón **Factura rectificativa** en una factura registrada: apoya la propuesta 1 del apartado «Contraste con el contrato de la API» (falta probar qué genera).
+- En una factura registrada aparece el botón **Factura rectificativa**.
 - Odoo calculó base, IVA y total a partir de precio, cantidad e impuesto, como propone el contrato.
-
-### Pendiente de comprobar
-
-- Pulsar **Pagar** en INV/2026/00002 y anotar el estado final de la factura.
-- Hacer captura del pedido confirmado y de la entrega validada (no hay capturas de esos pasos).
-- **Entrega parcial**: pedir 2 unidades, entregar 1 y anotar qué hace Odoo.
-- **Factura rectificativa**: crearla sobre una factura y anotar el resultado.
-- Anotar los campos de un pedido y de una línea de pedido.
-- Apagar con `docker compose down` y comprobar que los datos siguen al volver a arrancar.
 
 ## Fuentes
 

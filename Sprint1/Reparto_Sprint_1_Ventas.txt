@@ -1,0 +1,59 @@
+SPRINT 1 - GRUPO 3: VENTAS Y FACTURACION
+(Semanas 2 y 3 del PDF: programar el nucleo del modulo y mostrarlo funcionando por separado)
+
+PERSONA A - CREAR Y MODIFICAR PEDIDOS
+- Crear PedidoVenta y LineaPedidoVenta, sus repositorios, servicios y controladores REST.
+- Permitir crear, consultar, filtrar y modificar pedidos; editar solo cuando esten en BORRADOR.
+- Calcular descuentos, base imponible, IVA por linea y total con BigDecimal y redondeo HALF_UP a 2 decimales.
+- Guardar una copia de la descripcion, precio e IVA del producto para que cambios posteriores no alteren el pedido.
+- Preparar las validaciones de cliente (CRM, I1) y comercial (RRHH, I3), con simulaciones mientras no esten disponibles sus servicios.
+- Hacer el listado de pedidos con filtros y el formulario con lineas dinamicas y calculo de totales en pantalla.
+- Probar las reglas y los calculos de esta parte.
+
+PERSONA B - CONTROLAR LOS ESTADOS DEL PEDIDO
+- Programar las acciones de confirmar, servir y cancelar, respetando el diagrama de estados acordado.
+- Permitir confirmar solo con al menos una linea y cliente ACTIVO.
+- Permitir cancelar desde BORRADOR o CONFIRMADO; impedir transiciones no permitidas.
+- Preparar el servicio del pedido para registrar las salidas de Inventario (I2). En este sprint se puede simular esa dependencia respetando el contrato.
+- Preparar el caso de stock insuficiente con respuesta 409 y un mensaje comprensible.
+- Hacer la pantalla de detalle del pedido con estado, lineas, importes y botones de transicion.
+- Probar las transiciones y mostrar los errores en la pantalla.
+
+PERSONA C - GESTIONAR FACTURAS Y COBROS
+- Crear Factura y Cobro, sus repositorios, servicios y controladores REST.
+- Emitir facturas solo de pedidos SERVIDOS y coordinar con B el paso del pedido a FACTURADO.
+- Implementar numeracion correlativa anual de facturas, vencimiento a 30 dias y anulacion segun el contrato acordado.
+- Registrar cobros sin superar el total; pasar la factura a COBRADA al completar el importe y a VENCIDA si vence con importe pendiente.
+- Coordinar con A la numeracion anual de pedidos: PV-2026-0001 y F-2026-0001, sin huecos.
+- Hacer el listado de facturas, la vista imprimible con CSS @media print y el formulario de cobros.
+- Probar emision, vencimientos, anulacion y limites de cobro.
+
+PERSONA D - PREPARAR LA BASE COMUN DE SU PAQUETE
+- El paquete D del PDF incluye estadisticas, consulta I9 para RRHH, CSV, CORS, Docker y cuadro de mando con Chart.js.
+- Para Sprint 1, preparar el layout y el menu comun de la web, coordinando las pantallas de A, B y C.
+- Configurar CORS para permitir que la web consulte la API durante la ejecucion local.
+- Dejar acordados con el equipo los datos y operaciones que necesitara su paquete, respetando OpenAPI.
+- Preparar la estructura de su parte de backend y frontend sin dar por implementadas las funciones pendientes.
+- La implementacion de estadisticas y cuadro de mando, las integraciones reales y Docker se completan en Sprint 2, segun la planificacion del PDF.
+- El PDF no desglosa D por sprint: esta preparacion es una organizacion interna, no un entregable adicional exigido por el profesor.
+
+IMPORTANTE PARA LOS CUATRO
+- Este reparto sigue las letras del apartado 7.3 del PDF, no las tareas A/B/C/D del Sprint 0. No hay personas asignadas todavia.
+- Partir de los UML y del contrato revisados. No cambiar nombres, datos o reglas compartidas por separado.
+- Usar Java 21, Spring Boot 3.x, Maven y MySQL 8.4; frontal HTML/CSS/JS sin frameworks.
+- Organizar el backend por capas. Los controladores devuelven DTO, no entidades JPA.
+- Preparar entre todos la conexion a la base de datos propia y los datos iniciales necesarios, respetando los identificadores maestros comunes del PDF.
+- Mantener la estructura web comun y centralizar las llamadas fetch en js/api.js y la URL en js/config.js.
+- Devolver los errores con el formato comun y mostrarlos en la web.
+- Si falta un servicio externo, usar datos simulados que respeten el contrato y dejar claro que son simulaciones. No acceder a bases de datos de otros grupos.
+- Cada responsable desarrolla y comprende backend y frontend de su funcionalidad. Cada uno prepara las pruebas de sus reglas.
+- Incluir al menos un test por regla de negocio con JUnit 5/Mockito y una coleccion Postman del modulo en docs/postman.json.
+- Documentar brevemente lo hecho, como ejecutarlo y lo pendiente. Mantener el diario individual con tareas, horas reales, problemas y soluciones.
+- Trabajar con ramas y pull requests; cada integrante hace sus commits con su propia cuenta.
+- Antes de la entrega, ejecutar juntos el recorrido de pedido, transiciones, factura y cobro sobre la base de datos propia.
+- Entrega E2: tag v0.1 y demo del modulo aislado. No es todavia la demo de integracion real entre grupos.
+- Pendiente de Sprint 2: clientes REST e integraciones reales, resiliencia entre servicios, estadisticas y BI, Docker y publicacion de imagenes.
+
+REFERENCIA
+- PDF: apartado 7.3, paginas 22-24 (Ventas y paquetes A-D); apartado 9, pagina 34 (alcance y entrega del Sprint 1).
+- Las tareas de layout y CORS adelantadas para D son una adaptacion organizativa a Sprint 1. La planificacion oficial deja BI, integracion y Docker para Sprint 2.

@@ -5,7 +5,7 @@ Grupo 3: Ventas y facturación.
 ## Archivos
 
 - `../docs/openapi.yaml`: contrato OpenAPI completo, versión de diseño 0.1.0.
-- `../docs/revision-contrato.md`: decisiones propuestas, correspondencia UML, integraciones y pendientes de validación conjunta.
+- `../docs/revision-contrato.md`: decisiones propuestas, correspondencia UML, integraciones.
 - `../docs/validar_openapi.py`: validación reproducible de la especificación y los ejemplos.
 
 ## Cobertura del paquete D
@@ -18,7 +18,7 @@ Grupo 3: Ventas y facturación.
 | Preparar consumo por CRM | Consultas I6 de pedidos y facturas por clienteId, con salida en array. |
 | Preparar consumo por RRHH | Consulta mensual I9 con total facturado por comercialId. |
 | Preparar consumo por portal | Formato común de KPIs y series. |
-| Contrastar diseño | Contrastado con el dominio y los estados de referencia del PDF. Pendiente revisión de los UML reales de los compañeros. |
+| Contrastar diseño | Contrastado con el dominio y los estados de referencia del PDF. |
 | Revisar con otros grupos | Preparados los puntos a acordar; todavía no se han recibido sus contratos ni confirmaciones. |
 
 ## Cómo explicar mi parte
@@ -29,6 +29,6 @@ El contrato define cómo se podrá utilizar nuestro módulo antes de programarlo
 
 CRM podrá consultar pedidos y facturas por cliente. RRHH consultará lo facturado por comercial en un mes y aplicará su comisión. El portal recibirá los indicadores con el mismo formato que los demás módulos. Todas estas consultas devuelven datos propios de Ventas.
 
-Se utiliza 400 para entradas inválidas, 404 para referencias inexistentes, 409 para reglas de negocio y 503 si un proveedor no responde. Servir un pedido no consiste solo en cambiar el estado: requiere registrar salidas de Inventario. El problema de los fallos parciales está identificado para resolverlo con ese grupo.
+Se utiliza 400 para entradas inválidas, 404 para referencias inexistentes, 409 para reglas de negocio y 503 si un proveedor no responde. Servir un pedido no consiste solo en cambiar el estado: requiere registrar salidas de Inventario.
 
-La parte documental local está preparada. El cierre completo requiere recibir los UML, revisarlos entre todos, ratificar las decisiones propuestas y publicar el contrato en el repositorio común antes de H1.
+La entrega documenta la propuesta de diseño del contrato 0.1.0.

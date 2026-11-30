@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pedidos · Ventas Meseta</title>
+    <link rel="stylesheet" href="./css/pedidos.css">
+    <script type="module" src="./js/pedidos.js"></script>
+</head>
+<body>
+<main>
+    <header class="cabecera">
+        <h1>Pedidos</h1>
+        <a class="boton" href="./pedido-formulario.html">Crear pedido</a>
+    </header>
+    <form id="filtros" class="campos">
+        <label>Cliente <input type="number" name="clienteId" min="1"></label>
+        <label>Comercial <input type="number" name="comercialId" min="1"></label>
+        <label>Estado
+            <select name="estado">
+                <option value="">Todos</option>
+                <option>BORRADOR</option>
+                <option>CONFIRMADO</option>
+                <option>SERVIDO</option>
+                <option>FACTURADO</option>
+                <option>CANCELADO</option>
+            </select>
+        </label>
+        <label>Desde <input type="date" name="desde"></label>
+        <label>Hasta <input type="date" name="hasta"></label>
+        <div class="acciones">
+            <button type="submit">Buscar</button>
+            <button type="reset" class="secundario">Limpiar</button>
+        </div>
+    </form>
+    <p id="mensaje" role="status" aria-live="polite"></p>
+    <div class="tabla-scroll">
+        <table id="tabla" hidden>
+            <caption class="solo-lectura">Resultado de la búsqueda de pedidos</caption>
+            <thead>
+            <tr>
+                <th scope="col">Número</th><th scope="col">Fecha</th><th scope="col">Cliente</th>
+                <th scope="col">Comercial</th><th scope="col">Estado</th><th scope="col">Total</th>
+                <th scope="col">Acciones</th>
+            </tr>
+            </thead>
+            <tbody id="pedidos"></tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

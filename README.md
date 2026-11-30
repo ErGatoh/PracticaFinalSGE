@@ -1,4 +1,6 @@
-# Sprint 0 · Ventas y facturación
+# ERP Meseta · Ventas y facturación
+
+## Sprint 0 · Diseño
 
 El Grupo 3 ha diseñado cómo gestionar un pedido desde su creación hasta la factura y el cobro. Esta es la documentación del diseño para la entrega E1.
 
@@ -12,3 +14,7 @@ El Grupo 3 ha diseñado cómo gestionar un pedido desde su creación hasta la fa
 El contrato se presenta como propuesta de diseño 0.1.0.
 
 **Herramientas de apoyo.** Se usaron Claude para investigación y diagramas de clases y casos de uso, y ChatGPT para documentar y validar el contrato, preparar el PDF y organizar la entrega.
+
+## Sprint 1 · Núcleo de Ventas
+
+El [reparto del Sprint 1](Sprint1/Reparto_Sprint_1_Ventas.txt) recoge las tareas y convenciones compartidas. La [base Java y la gestión de pedidos](ventas-service/README.md) incluyen instrucciones para arrancar y probar el paquete A.

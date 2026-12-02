@@ -9,11 +9,13 @@ const numeroGuardado = new URLSearchParams(window.location.search).get("guardado
 
 let ultimaPeticion = 0;
 
-async function cargarPedidos() {
+async function cargarPedidos(aplicarFiltros = true) {
     const peticion = ++ultimaPeticion;
     const consulta = new URLSearchParams();
-    for (const [nombre, valor] of new FormData(filtros)) {
-        if (valor !== "") consulta.set(nombre, valor);
+    if (aplicarFiltros) {
+        for (const [nombre, valor] of new FormData(filtros)) {
+            if (valor !== "") consulta.set(nombre, valor);
+        }
     }
     tabla.hidden = true;
     mensaje.className = "";
@@ -64,5 +66,5 @@ filtros.addEventListener("submit", (evento) => {
     evento.preventDefault();
     cargarPedidos();
 });
-filtros.addEventListener("reset", () => queueMicrotask(cargarPedidos));
+filtros.addEventListener("reset", () => cargarPedidos(false));
 cargarPedidos();

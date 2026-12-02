@@ -18,3 +18,7 @@ El contrato se presenta como propuesta de diseño 0.1.0.
 ## Sprint 1 · Núcleo de Ventas
 
 El [reparto del Sprint 1](Sprint1/Reparto_Sprint_1_Ventas.txt) recoge las tareas y convenciones compartidas. La [base Java y la gestión de pedidos](ventas-service/README.md) incluyen instrucciones para arrancar y probar el paquete A.
+
+**Arranque en Eclipse.** Importa `ventas-service` como proyecto Maven con Java 21 y ejecuta [VentasApplication.java](ventas-service/src/main/java/es/erpmeseta/ventas/VentasApplication.java) con **Run As → Java Application**. Para abrir la web, sirve [index.html](ventas-web/index.html) con Live Server.
+
+La web se abre en el puerto **5500** con Live Server o en el **8093** con el servidor web de Ventas. El navegador envía las peticiones a la API de Spring en el **8083**. El portal ERP usa el **8080**. Consulta [cómo añadir otros puertos](ventas-service/README.md#puertos-y-cors).

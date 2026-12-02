@@ -18,7 +18,7 @@ function campo(fila, nombre) {
     return fila.querySelector(`[data-campo="${nombre}"]`);
 }
 
-function agregarLinea(valores = { productoId: 2, cantidad: 1, descuento: 0 }, productoGuardado = null) {
+function agregarLinea(valores = { productoId: 2, cantidad: 1, descuento: 0 }) {
     const fila = plantilla.content.firstElementChild.cloneNode(true);
     for (const nombre of campos) campo(fila, nombre).value = valores[nombre];
     fila.addEventListener("input", recalcular);
@@ -27,13 +27,7 @@ function agregarLinea(valores = { productoId: 2, cantidad: 1, descuento: 0 }, pr
         recalcular();
     });
     contenedor.append(fila);
-    if (productoGuardado) {
-        productosGuardados.set(fila, productoGuardado);
-    }
-    recalcular();
 }
-
-const productosGuardados = new WeakMap();
 
 function valoresLinea(fila) {
     return Object.fromEntries(campos.map((nombre) => [nombre, campo(fila, nombre).valueAsNumber]));
@@ -41,12 +35,10 @@ function valoresLinea(fila) {
 
 function importeLinea(fila) {
     const { productoId, cantidad, descuento } = valoresLinea(fila);
-    const guardado = productosGuardados.get(fila);
-    const producto = guardado?.productoId === productoId ? guardado
-        : productoDePrueba.productoId === productoId ? productoDePrueba : null;
-    if (!producto || campos.some((nombre) => !campo(fila, nombre).validity.valid)) return null;
+    if (productoId !== productoDePrueba.productoId
+            || campos.some((nombre) => !campo(fila, nombre).validity.valid)) return null;
 
-    return estimarImporteLinea(producto.precioUnitario, cantidad, descuento, producto.iva);
+    return estimarImporteLinea(productoDePrueba.precioUnitario, cantidad, descuento, productoDePrueba.iva);
 }
 
 function recalcular() {
@@ -93,7 +85,7 @@ async function cargarBorrador() {
         for (const nombre of ["clienteId", "comercialId", "observaciones"]) {
             formulario.elements.namedItem(nombre).value = pedido[nombre];
         }
-        for (const linea of pedido.lineas) agregarLinea(linea, linea);
+        for (const linea of pedido.lineas) agregarLinea(linea);
         recalcular();
         if (pedido.estado === "BORRADOR") bloquearFormulario(false);
         else mostrarMensaje("Este pedido solo se puede editar en estado BORRADOR.", true);
@@ -102,7 +94,10 @@ async function cargarBorrador() {
     }
 }
 
-document.querySelector("#agregar").addEventListener("click", () => agregarLinea());
+document.querySelector("#agregar").addEventListener("click", () => {
+    agregarLinea();
+    recalcular();
+});
 formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     if (guardar.disabled) return;

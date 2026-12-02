@@ -26,8 +26,6 @@ const menu = document.querySelector("[data-menu-comun]");
 if (menu) {
     const paginaActual = window.location.pathname.split("/").pop() || "index.html";
 
-    // Solo se muestran destinos que existen en el ZIP recibido.
-    // Adrián y Manuel podrán añadir aquí sus pantallas cuando las incorporen.
     const enlaces = [
         { href: "./index.html", texto: "Inicio", paginas: ["", "index.html"] },
         { href: "./pedidos.html", texto: "Pedidos", paginas: ["pedidos.html"] },

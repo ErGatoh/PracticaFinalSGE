@@ -1,12 +1,14 @@
 Practica_SGE_ERP_Microservicios.pdf
 README_PERSONAL.md
 tmp/
+.ventas-local/
 AGENTS.md
 /errores.md
 /Sprint0/CONTEXTO.md
 /ventas-service/target/
 
 # Configuración local de Eclipse y otros editores
+/ventas-service/**/bin/
 .classpath
 .project
 .settings/

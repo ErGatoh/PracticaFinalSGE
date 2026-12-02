@@ -8,6 +8,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,10 +21,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -39,6 +44,32 @@ class PedidoVentaApiTest {
     @Autowired PedidoVentaRepository repo;
     @Autowired TransactionTemplate transaccion;
     @Autowired NumeracionVenta numeracion;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"http://localhost:8093", "http://localhost:5500", "http://127.0.0.1:5500"})
+    void admiteElOrigenDelFrontalParaLeerYGuardarPedidos(String origen) throws Exception {
+        api.perform(get("/api/pedidos").header("Origin", origen))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", origen));
+        api.perform(options("/api/pedidos").header("Origin", origen)
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "Content-Type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", origen))
+                .andExpect(header().string("Access-Control-Allow-Methods", containsString("POST")));
+        api.perform(post("/api/pedidos").header("Origin", origen)
+                        .contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Access-Control-Allow-Origin", origen));
+    }
+
+    @Test
+    void rechazaPeticionesDeUnOrigenNoConfigurado() throws Exception {
+        api.perform(options("/api/pedidos").header("Origin", "http://localhost:8999")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
 
     @Test
     void creaUnPedidoYRedondeaElIvaPorLinea() throws Exception {

@@ -1,0 +1,255 @@
+{
+  "info": {
+    "name": "ERP Meseta · Ventas",
+    "description": "Sprint 1. Ejecuta las peticiones en orden en una base de desarrollo. El alta guarda pedidoId, numeroPedido y fechaPedido para las siguientes peticiones.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083"
+    }
+  ],
+  "item": [
+    {
+      "name": "Salud de Ventas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/actuator/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Servicio activo\", function () { pm.expect(pm.response.json().status).to.eql(\"UP\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pedidos",
+      "item": [
+        {
+          "name": "Crear borrador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 3,\n  \"comercialId\": 2,\n  \"observaciones\": \"Prueba Postman\",\n  \"lineas\": [\n    {\n      \"productoId\": 2,\n      \"cantidad\": 2,\n      \"descuento\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Estado y total\", function () { const pedido = pm.response.json(); pm.expect(pedido.estado).to.eql(\"BORRADOR\"); pm.expect(pedido.total).to.eql(217.8); });",
+                  "if (pm.response.code === 201) {",
+                  "    const pedido = pm.response.json();",
+                  "    pm.collectionVariables.set(\"pedidoId\", pedido.id);",
+                  "    pm.collectionVariables.set(\"numeroPedido\", pedido.numero);",
+                  "    pm.collectionVariables.set(\"fechaPedido\", pedido.fecha);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar el borrador",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Número del pedido\", function () { pm.expect(pm.response.json().numero).to.eql(pm.collectionVariables.get(\"numeroPedido\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtrar los pedidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos?clienteId=3&comercialId=2&estado=BORRADOR&desde={{fechaPedido}}&hasta={{fechaPedido}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"El listado incluye el pedido\", function () { pm.expect(pm.response.json().map(pedido => pedido.id)).to.include(Number(pm.collectionVariables.get(\"pedidoId\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar el borrador",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 3,\n  \"comercialId\": 2,\n  \"observaciones\": \"Prueba Postman\",\n  \"lineas\": [\n    {\n      \"productoId\": 2,\n      \"cantidad\": 3,\n      \"descuento\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Se conserva el número y se recalcula el total\", function () { const pedido = pm.response.json(); pm.expect(pedido.numero).to.eql(pm.collectionVariables.get(\"numeroPedido\")); pm.expect(pedido.total).to.eql(326.7); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar cantidad cero",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 3,\n  \"comercialId\": 2,\n  \"observaciones\": \"Prueba Postman\",\n  \"lineas\": [\n    {\n      \"productoId\": 2,\n      \"cantidad\": 0,\n      \"descuento\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar producto inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 3,\n  \"comercialId\": 2,\n  \"observaciones\": \"Prueba Postman\",\n  \"lineas\": [\n    {\n      \"productoId\": 999,\n      \"cantidad\": 2,\n      \"descuento\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Se informa qué producto falta\", function () { pm.expect(pm.response.json().message).to.eql(\"Producto 999 no encontrado.\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar cliente inactivo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 4,\n  \"comercialId\": 2,\n  \"observaciones\": \"Prueba Postman\",\n  \"lineas\": [\n    {\n      \"productoId\": 2,\n      \"cantidad\": 2,\n      \"descuento\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Se informa la regla incumplida\", function () { pm.expect(pm.response.json().message).to.eql(\"El cliente debe estar ACTIVO.\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

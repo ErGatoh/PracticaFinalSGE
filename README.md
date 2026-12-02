@@ -1,0 +1,20 @@
+# ERP Meseta · Ventas y facturación
+
+## Sprint 0 · Diseño
+
+El Grupo 3 ha diseñado cómo gestionar un pedido desde su creación hasta la factura y el cobro. Esta es la documentación del diseño para la entrega E1.
+
+| Parte | Qué consultar |
+|---|---|
+| Manuel · Investigación | [Informe PDF](docs/analisis.pdf), [investigación y observaciones de Odoo](docs/investigacion-erp.md) y [Compose de la prueba](docs/docker-compose.yml). |
+| Adrián · Modelo y funciones | Fuentes originales de [clases](docs/uml/clases.puml) y [casos de uso](docs/uml/casos-uso.puml). |
+| Marian · Flujo de la venta | Fotos originales de [secuencia](docs/WhatsApp%20Image%202026-11-28%20at%2012.28.05.jpeg) y [estados](docs/WhatsApp%20Image%202026-11-28%20at%2012.28.05-2.jpeg), con su transcripción editable en [secuencia.puml](docs/uml/secuencia.puml) y [estados.puml](docs/uml/estados.puml). |
+| Jorge · Contrato de la API | [Operaciones, entradas y respuestas](docs/openapi.yaml), [decisiones de diseño](docs/revision-contrato.md) y [validador](docs/validar_openapi.py). |
+
+El contrato se presenta como propuesta de diseño 0.1.0.
+
+**Herramientas de apoyo.** Se usaron Claude para investigación y diagramas de clases y casos de uso, y ChatGPT para documentar y validar el contrato, preparar el PDF y organizar la entrega.
+
+## Sprint 1 · Núcleo de Ventas
+
+El [reparto del Sprint 1](Sprint1/Reparto_Sprint_1_Ventas.txt) recoge las tareas y convenciones compartidas. La [base Java y la gestión de pedidos](ventas-service/README.md) incluyen instrucciones para arrancar y probar el paquete A.

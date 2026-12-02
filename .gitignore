@@ -1,0 +1,22 @@
+Practica_SGE_ERP_Microservicios.pdf
+README_PERSONAL.md
+tmp/
+AGENTS.md
+/errores.md
+/Sprint0/CONTEXTO.md
+/ventas-service/target/
+
+# Configuración local de Eclipse y otros editores
+.classpath
+.project
+.settings/
+.metadata/
+.idea/
+*.iml
+
+# Variables de entorno privadas y entornos locales de Python
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/

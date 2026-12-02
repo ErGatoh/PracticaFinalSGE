@@ -1,0 +1,50 @@
+@startuml secuencia
+title Cómo se hace una venta, paso a paso
+actor Usuario
+participant "Pantalla de Ventas" as Pantalla
+participant "Módulo VENTAS" as Ventas
+participant "CRM (clientes)" as CRM
+participant "RRHH (empleados)" as RRHH
+participant "Inventario (almacén)" as Inventario
+
+== Crear el pedido ==
+Usuario -> Pantalla : Rellena cliente, comercial y productos
+Pantalla -> Ventas : Crear pedido
+Ventas -> CRM : ¿Existe este cliente? (I1)
+CRM --> Ventas : Sí
+Ventas -> RRHH : ¿Existe este comercial? (I3)
+RRHH --> Ventas : Sí, es COMERCIAL
+Ventas -> Inventario : Precio, IVA y stock de cada producto (I2)
+Inventario --> Ventas : Datos del producto
+Ventas --> Pantalla : Pedido guardado (BORRADOR)
+
+== Confirmar el pedido ==
+Usuario -> Pantalla : Confirmar
+Pantalla -> Ventas : Confirmar pedido
+Ventas -> CRM : ¿El cliente está ACTIVO? (I1)
+CRM --> Ventas : Sí
+Ventas --> Pantalla : Pedido CONFIRMADO
+
+== Servir el pedido ==
+Usuario -> Pantalla : Servir
+Pantalla -> Ventas : Servir pedido
+Ventas -> Inventario : Registrar SALIDA de cada producto (I2)
+alt Hay stock
+  Inventario --> Ventas : Hecho
+  Ventas --> Pantalla : Pedido SERVIDO
+else No hay stock
+  Inventario --> Ventas : Error 409
+  Ventas --> Pantalla : Stock insuficiente. Sigue CONFIRMADO
+end
+
+== Facturar el pedido ==
+Usuario -> Pantalla : Generar factura
+Pantalla -> Ventas : Crear factura
+Ventas -> CRM : Consultar NIF y razón social (I1)
+CRM --> Ventas : NIF y razón social
+Ventas --> Pantalla : Factura EMITIDA y pedido FACTURADO
+note over Ventas, Inventario
+Si CRM, RRHH o Inventario no contestan,
+Ventas responde 503 y sigue funcionando.
+end note
+@enduml

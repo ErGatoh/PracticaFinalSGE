@@ -1,0 +1,16 @@
+@startuml estados
+title Estados de un pedido de venta
+[*] --> BORRADOR : Crear pedido
+BORRADOR --> BORRADOR : Editar líneas
+BORRADOR --> CONFIRMADO : Confirmar [al menos una línea y cliente ACTIVO]
+BORRADOR --> CANCELADO : Cancelar
+CONFIRMADO --> CANCELADO : Cancelar
+CONFIRMADO --> SERVIDO : Servir [hay stock] / registrar SALIDAS
+note right of CONFIRMADO
+Si falta stock, permanece CONFIRMADO
+y devuelve un error 409.
+end note
+SERVIDO --> FACTURADO : Generar factura
+FACTURADO --> [*]
+CANCELADO --> [*]
+@enduml

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Módulo de Ventas y facturación del ERP Meseta.">
+    <title>Ventas y facturación · ERP Meseta</title>
+    <link rel="stylesheet" href="./css/comun.css">
+    <script type="module" src="./js/menu.js"></script>
+</head>
+<body>
+    <nav data-menu-comun aria-label="Menú principal"></nav>
+
+    <main class="contenedor-comun">
+        <header class="hero">
+            <p class="marca">ERP Meseta · Grupo 3</p>
+            <h1 class="titulo-principal">Ventas y facturación</h1>
+            <p class="introduccion">
+                Sigue el recorrido de una venta: prepara el pedido, confírmalo, sirve la mercancía
+                y genera su factura.
+            </p>
+            <div class="acciones-portada">
+                <a class="accion" href="./pedidos.html">Consultar pedidos</a>
+                <a class="accion accion-secundaria" href="./pedido-formulario.html">Crear pedido</a>
+            </div>
+        </header>
+
+        <section class="seccion-flujo" aria-labelledby="titulo-flujo">
+            <div class="encabezado-seccion">
+                <p class="sobrelinea">Proceso de venta</p>
+                <h2 id="titulo-flujo">Cómo se tramita una venta</h2>
+                <p>El estado del pedido cambia cuando se completa cada paso en el módulo de Ventas.</p>
+            </div>
+
+            <ol class="pasos-venta">
+                <li class="paso-venta">
+                    <span class="numero-paso">1</span>
+                    <div>
+                        <h3>Crear pedido</h3>
+                        <span class="estado estado-borrador">BORRADOR</span>
+                        <p>Se guardan cliente, comercial y líneas. Ventas consulta CRM, RRHH e Inventario para validar referencias y obtener datos de producto.</p>
+                    </div>
+                </li>
+                <li class="paso-venta">
+                    <span class="numero-paso">2</span>
+                    <div>
+                        <h3>Confirmar pedido</h3>
+                        <span class="estado estado-confirmado">CONFIRMADO</span>
+                        <p>Solo se confirma si tiene al menos una línea y el cliente está ACTIVO en CRM.</p>
+                    </div>
+                </li>
+                <li class="paso-venta">
+                    <span class="numero-paso">3</span>
+                    <div>
+                        <h3>Servir pedido</h3>
+                        <span class="estado estado-servido">SERVIDO</span>
+                        <p>Ventas solicita a Inventario una SALIDA por cada producto. Si falta stock, el pedido permanece CONFIRMADO.</p>
+                    </div>
+                </li>
+                <li class="paso-venta">
+                    <span class="numero-paso">4</span>
+                    <div>
+                        <h3>Generar factura</h3>
+                        <span class="estado estado-facturado">FACTURADO</span>
+                        <p>Solo se factura un pedido SERVIDO. Se copian NIF y razón social desde CRM y se genera el vencimiento a 30 días.</p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <section class="avisos-flujo" aria-label="Avisos importantes">
+            <article class="aviso aviso-error">
+                <h2>Stock insuficiente · HTTP 409</h2>
+                <p>Se muestra el mensaje devuelto por la API y el pedido conserva el estado CONFIRMADO. No se debe presentar como servido.</p>
+            </article>
+            <article class="aviso aviso-conexion">
+                <h2>Servicio externo no disponible · HTTP 503</h2>
+                <p>Se informa del problema de conexión sin bloquear la web. El usuario puede volver a intentarlo cuando el servicio esté disponible.</p>
+            </article>
+        </section>
+
+        <section class="tarjetas" aria-label="Acceso a las pantallas">
+            <article class="tarjeta">
+                <p class="sobrelinea">Gestión comercial</p>
+                <h2>Pedidos</h2>
+                <p>Filtra pedidos, consulta su estado y crea o edita borradores.</p>
+                <a class="accion" href="./pedidos.html">Ir a pedidos</a>
+            </article>
+            <article class="tarjeta">
+                <p class="sobrelinea">Administración</p>
+                <h2>Facturas y cobros</h2>
+                <p>Consulta las facturas, revisa su vencimiento y registra cobros cuando esté disponible la pantalla correspondiente.</p>
+                <span class="estado-pendiente">Pantalla pendiente de incorporación por Manuel.</span>
+            </article>
+        </section>
+
+        <footer class="pie-comun">
+            <span>API de Ventas: <code>http://localhost:8083/api</code></span>
+            <a href="http://localhost:8080">Volver al portal ERP</a>
+        </footer>
+    </main>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Facturas · Ventas Meseta</title>
+    <link rel="stylesheet" href="./css/comun.css">
+    <link rel="stylesheet" href="./css/pedidos.css">
+    <link rel="stylesheet" href="./css/facturas.css">
+    <script type="module" src="./js/menu.js"></script>
+    <script type="module" src="./js/facturas.js"></script>
+</head>
+<body>
+<nav data-menu-comun aria-label="Menú principal"></nav>
+<main>
+    <header class="cabecera">
+        <h1>Facturas</h1>
+    </header>
+    <form id="emitir">
+        <fieldset id="datos-emitir">
+            <legend>Emitir factura</legend>
+            <div class="campos">
+                <label>Pedido servido
+                    <select name="pedidoId" required></select>
+                </label>
+                <button type="submit">Emitir factura</button>
+            </div>
+            <p id="mensaje-emitir" role="status" aria-live="polite"></p>
+        </fieldset>
+    </form>
+    <form id="filtros" class="campos">
+        <label>Cliente <input type="number" name="clienteId" min="1"></label>
+        <label>Estado
+            <select name="estado">
+                <option value="">Todos</option>
+                <option>EMITIDA</option>
+                <option>COBRADA</option>
+                <option>VENCIDA</option>
+                <option>ANULADA</option>
+            </select>
+        </label>
+        <div class="acciones">
+            <button type="submit">Buscar</button>
+            <button type="reset" class="secundario">Limpiar</button>
+        </div>
+    </form>
+    <p id="mensaje" role="status" aria-live="polite"></p>
+    <div class="tabla-scroll">
+        <table id="tabla" hidden>
+            <caption class="solo-lectura">Resultado de la búsqueda de facturas</caption>
+            <thead>
+            <tr>
+                <th scope="col">Número</th><th scope="col">Emisión</th><th scope="col">Vencimiento</th>
+                <th scope="col">Cliente</th><th scope="col">Estado</th>
+                <th scope="col" class="numero">Total</th><th scope="col" class="numero">Pendiente</th>
+                <th scope="col">Acciones</th>
+            </tr>
+            </thead>
+            <tbody id="facturas"></tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

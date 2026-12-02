@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detalle de factura · Ventas Meseta</title>
+    <link rel="stylesheet" href="./css/comun.css">
+    <link rel="stylesheet" href="./css/pedidos.css">
+    <link rel="stylesheet" href="./css/facturas.css">
+    <script type="module" src="./js/menu.js"></script>
+    <script type="module" src="./js/factura-detalle.js"></script>
+</head>
+<body>
+<nav data-menu-comun aria-label="Menú principal"></nav>
+<main>
+    <div class="cabecera no-imprimir">
+        <a href="./facturas.html">Volver a facturas</a>
+        <div id="acciones" class="acciones" hidden>
+            <button type="button" id="imprimir">Imprimir</button>
+            <button type="button" id="anular" class="secundario">Anular factura</button>
+        </div>
+    </div>
+    <p id="mensaje" class="no-imprimir" role="status" aria-live="polite"></p>
+
+    <article id="factura" class="factura" hidden>
+        <header class="cabecera">
+            <div>
+                <h1>Factura <span data-dato="numero"></span></h1>
+                <span id="estado" class="estado"></span>
+            </div>
+            <p><strong>Distribuciones Meseta, S.L.</strong><br>Valladolid</p>
+        </header>
+        <div class="datos-factura">
+            <section>
+                <h2>Cliente</h2>
+                <p><strong data-dato="razonSocialCliente"></strong><br>NIF: <span data-dato="nifCliente"></span></p>
+            </section>
+            <section>
+                <h2>Fechas</h2>
+                <p>Emisión: <span data-dato="fechaEmision"></span><br>
+                   Vencimiento: <span data-dato="fechaVencimiento"></span></p>
+            </section>
+        </div>
+        <div class="tabla-scroll">
+            <table>
+                <caption class="solo-lectura">Líneas de la factura</caption>
+                <thead>
+                <tr>
+                    <th scope="col">Descripción</th><th scope="col" class="numero">Cantidad</th>
+                    <th scope="col" class="numero">Precio</th><th scope="col" class="numero">Dto.</th>
+                    <th scope="col" class="numero">Base</th><th scope="col" class="numero">IVA</th>
+                    <th scope="col" class="numero">Total</th>
+                </tr>
+                </thead>
+                <tbody id="lineas"></tbody>
+            </table>
+        </div>
+        <dl class="totales">
+            <dt>Base imponible</dt><dd data-importe="baseImponible"></dd>
+            <dt>IVA</dt><dd data-importe="totalIva"></dd>
+            <dt>Total</dt><dd data-importe="total"></dd>
+            <dt>Cobrado</dt><dd data-importe="totalCobrado"></dd>
+            <dt>Pendiente</dt><dd data-importe="pendiente"></dd>
+        </dl>
+        <section id="seccion-cobros">
+            <h2>Cobros</h2>
+            <table>
+                <caption class="solo-lectura">Cobros registrados</caption>
+                <thead>
+                <tr><th scope="col">Fecha</th><th scope="col">Método</th><th scope="col" class="numero">Importe</th></tr>
+                </thead>
+                <tbody id="cobros"></tbody>
+            </table>
+        </section>
+    </article>
+
+    <form id="cobro" class="no-imprimir" hidden>
+        <fieldset id="datos-cobro">
+            <legend>Registrar cobro</legend>
+            <div class="campos">
+                <label>Fecha <input type="date" name="fecha" required></label>
+                <label>Importe (€) <input type="number" name="importe" min="0.01" step="0.01" required></label>
+                <label>Método
+                    <select name="metodo" required>
+                        <option value="TRANSFERENCIA">Transferencia</option>
+                        <option value="TARJETA">Tarjeta</option>
+                        <option value="EFECTIVO">Efectivo</option>
+                    </select>
+                </label>
+                <button type="submit">Registrar cobro</button>
+            </div>
+        </fieldset>
+    </form>
+</main>
+</body>
+</html>

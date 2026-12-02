@@ -44,6 +44,28 @@ El pedido queda en `BORRADOR`, con base de 180 €, IVA de 37,80 € y total de 
 
 Importa [la colección Postman](../docs/postman.json) y ejecútala en orden contra una base de desarrollo para probar Pedidos.
 
+## Facturas y cobros
+
+Manuel · Grupo 3 · Sprint 1, paquete C.
+
+| Petición | Qué hace |
+|---|---|
+| `GET /api/facturas?clienteId=&estado=` | Lista facturas completas, con líneas y cobros. |
+| `POST /api/facturas` | Factura un pedido `SERVIDO` y lo marca `FACTURADO` en la misma transacción. |
+| `POST /api/facturas/{id}/cobros` | Registra un cobro sin superar el pendiente. Al completarlo, pasa a `COBRADA`. |
+| `POST /api/facturas/{id}/anular` | Anula una factura sin cobros. Conserva su número y el pedido sigue `FACTURADO`. |
+
+- `NumeracionVenta.siguienteFactura(anio)` usa la misma tabla de contadores que los pedidos, con el tipo `F`.
+- `VENCIDA` no se guarda: se calcula al consultar, desde el día siguiente al vencimiento (emisión + 30 días) y si queda importe pendiente.
+- `DatosFiscalesLocal` simula el NIF y la razón social de CRM (I1).
+- Las pantallas son `facturas.html` (listado y emisión) y `factura-detalle.html?id=` (impresión, cobro y anulación).
+
+**Pendiente de integrar.** `PedidoFacturacionProvisional` ocupa el sitio de `PedidoFacturacionService` (paquete B). Cuando esté subido, cambia el tipo en `FacturaService` y borra la clase provisional. Mientras no exista `/servir`, puedes preparar un pedido de prueba en la base de desarrollo:
+
+```sql
+UPDATE pedidos_venta SET estado = 'SERVIDO' WHERE id = 1;
+```
+
 ## Puertos y CORS
 
 | Puerto | Qué recibe |
@@ -66,3 +88,5 @@ Si cambias el **puerto de la API**, define `SERVER_PORT` para Spring y actualiza
 Se utilizó ChatGPT como apoyo para implementar y comprobar la base Java, la API de pedidos y el frontal del paquete A.
 
 También se utilizó ChatGPT para simplificar la portada común, configurar CORS y comprobar la colección Postman del Sprint 1.
+
+Se utilizó Claude (Claude Code) para implementar y probar las facturas y los cobros del paquete C: backend, pantallas, tests y casos de Postman.

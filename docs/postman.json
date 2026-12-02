@@ -250,6 +250,262 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Facturas y cobros",
+      "description": "Ejecuta la carpeta en orden. Desde 'Confirmar el pedido' necesita las transiciones de pedidos (paquete B).",
+      "item": [
+        {
+          "name": "Crear pedido para facturar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": { "mode": "raw", "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 2, \"descuento\": 0}]}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"pedidoFacturaId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Rechazar facturar un borrador",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{pedidoFacturaId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Rechazar pedido inexistente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": 999999}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Confirmar el pedido",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoFacturaId}}/confirmar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Servir el pedido",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoFacturaId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Emitir factura",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{pedidoFacturaId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { const f = pm.response.json(); pm.collectionVariables.set(\"facturaId\", f.id); pm.collectionVariables.set(\"fechaFactura\", f.fechaEmision); pm.test(\"EMITIDA por 242 euros\", function () { pm.expect(f.estado).to.eql(\"EMITIDA\"); pm.expect(f.total).to.eql(242); }); }"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Rechazar segunda factura del pedido",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{pedidoFacturaId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Rechazar cobro superior al pendiente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas/{{facturaId}}/cobros",
+            "body": { "mode": "raw", "raw": "{\"fecha\": \"{{fechaFactura}}\", \"importe\": 242.01, \"metodo\": \"TARJETA\"}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Registrar cobro parcial",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas/{{facturaId}}/cobros",
+            "body": { "mode": "raw", "raw": "{\"fecha\": \"{{fechaFactura}}\", \"importe\": 100, \"metodo\": \"TRANSFERENCIA\"}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Rechazar anular con cobros",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas/{{facturaId}}/anular"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Cobrar el resto",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas/{{facturaId}}/cobros",
+            "body": { "mode": "raw", "raw": "{\"fecha\": \"{{fechaFactura}}\", \"importe\": 142, \"metodo\": \"EFECTIVO\"}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+,
+        {
+          "name": "Filtrar facturas cobradas",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas?clienteId=3&estado=COBRADA"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Incluye la factura cobrada\", function () { pm.expect(pm.response.json().map(f => f.id)).to.include(Number(pm.collectionVariables.get(\"facturaId\"))); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

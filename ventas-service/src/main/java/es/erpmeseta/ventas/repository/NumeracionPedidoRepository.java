@@ -11,15 +11,15 @@ public class NumeracionPedidoRepository {
         this.jdbc = jdbc;
     }
 
-    /** Se ejecuta dentro de la transacción que guarda el pedido. */
-    public long incrementarYObtener(int anio) {
+    /** Se ejecuta dentro de la transacción que guarda el documento. Tipo: PV (pedido) o F (factura). */
+    public long incrementarYObtener(String tipo, int anio) {
         jdbc.update("""
                 INSERT INTO contadores_numeracion (tipo, anio, ultimo_numero)
-                VALUES ('PV', ?, 1)
+                VALUES (?, ?, 1)
                 ON DUPLICATE KEY UPDATE ultimo_numero = ultimo_numero + 1
-                """, anio);
+                """, tipo, anio);
         return jdbc.queryForObject("""
-                SELECT ultimo_numero FROM contadores_numeracion WHERE tipo = 'PV' AND anio = ?
-                """, Long.class, anio);
+                SELECT ultimo_numero FROM contadores_numeracion WHERE tipo = ? AND anio = ?
+                """, Long.class, tipo, anio);
     }
 }

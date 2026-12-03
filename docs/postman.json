@@ -252,6 +252,321 @@
       ]
     },
     {
+      "name": "Estados del pedido",
+      "description": "Paquete B. Ejecuta la carpeta en orden con el servicio recién arrancado: la simulación de Inventario empieza con 6 unidades del producto 2 y esta carpeta sirve 2.",
+      "item": [
+        {
+          "name": "Crear pedido para transiciones",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 3,\n  \"comercialId\": 2,\n  \"lineas\": [\n    {\n      \"productoId\": 2,\n      \"cantidad\": 2,\n      \"descuento\": 0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"pedidoEstadosId\", pm.response.json().id); }",
+                  "pm.test(\"Estado BORRADOR\", function () { pm.expect(pm.response.json().estado).to.eql(\"BORRADOR\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar servir un borrador",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoEstadosId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Formato común de error\", function () { pm.expect(pm.response.json()).to.include.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoEstadosId}}/confirmar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado CONFIRMADO\", function () { pm.expect(pm.response.json().estado).to.eql(\"CONFIRMADO\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar confirmar dos veces",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoEstadosId}}/confirmar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Formato común de error\", function () { pm.expect(pm.response.json()).to.include.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Servir el pedido",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoEstadosId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado SERVIDO\", function () { pm.expect(pm.response.json().estado).to.eql(\"SERVIDO\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar cancelar un servido",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoEstadosId}}/cancelar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Formato común de error\", function () { pm.expect(pm.response.json()).to.include.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido sin stock suficiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 3,\n  \"comercialId\": 2,\n  \"lineas\": [\n    {\n      \"productoId\": 2,\n      \"cantidad\": 7,\n      \"descuento\": 0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"pedidoSinStockId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido sin stock",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoSinStockId}}/confirmar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado CONFIRMADO\", function () { pm.expect(pm.response.json().estado).to.eql(\"CONFIRMADO\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar servir sin stock",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoSinStockId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Formato común de error\", function () { pm.expect(pm.response.json()).to.include.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\"); });",
+                  "pm.test(\"Explica el stock\", function () { pm.expect(pm.response.json().message).to.include(\"Stock insuficiente\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El pedido sigue confirmado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoSinStockId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado CONFIRMADO\", function () { pm.expect(pm.response.json().estado).to.eql(\"CONFIRMADO\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar el pedido confirmado",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoSinStockId}}/cancelar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado CANCELADO\", function () { pm.expect(pm.response.json().estado).to.eql(\"CANCELADO\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar cancelar dos veces",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoSinStockId}}/cancelar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Formato común de error\", function () { pm.expect(pm.response.json()).to.include.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar pedido inexistente",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/999999/confirmar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Formato común de error\", function () { pm.expect(pm.response.json()).to.include.keys(\"timestamp\", \"status\", \"error\", \"message\", \"path\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar identificador no válido",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/0/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Facturas y cobros",
       "description": "Ejecuta la carpeta en orden. Desde 'Confirmar el pedido' necesita las transiciones de pedidos (paquete B).",
       "item": [

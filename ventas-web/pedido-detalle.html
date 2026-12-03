@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detalle de pedido · Ventas Meseta</title>
+    <link rel="stylesheet" href="./css/comun.css">
+    <link rel="stylesheet" href="./css/pedidos.css">
+    <link rel="stylesheet" href="./css/pedido-detalle.css">
+    <script type="module" src="./js/menu.js"></script>
+    <script type="module" src="./js/pedido-detalle.js"></script>
+</head>
+<body>
+<nav data-menu-comun aria-label="Menú principal"></nav>
+<main>
+    <header class="cabecera">
+        <h1 id="titulo">Pedido</h1>
+        <a href="./pedidos.html">Volver a pedidos</a>
+    </header>
+    <p id="mensaje" role="status" aria-live="polite">Cargando pedido…</p>
+
+    <article id="pedido" hidden>
+        <section aria-labelledby="titulo-datos">
+            <h2 id="titulo-datos" class="solo-lectura">Datos del pedido</h2>
+            <dl class="datos">
+                <div><dt>Estado</dt><dd><span id="estado" class="estado"></span></dd></div>
+                <div><dt>Fecha</dt><dd id="fecha"></dd></div>
+                <div><dt>Cliente</dt><dd id="cliente"></dd></div>
+                <div><dt>Comercial</dt><dd id="comercial"></dd></div>
+                <div class="ancho"><dt>Observaciones</dt><dd id="observaciones"></dd></div>
+            </dl>
+        </section>
+
+        <section aria-labelledby="titulo-acciones" class="acciones-pedido">
+            <h2 id="titulo-acciones">Acciones</h2>
+            <div class="acciones">
+                <a id="editar" class="boton secundario" hidden>Editar borrador</a>
+                <button type="button" data-accion="confirmar" hidden>Confirmar pedido</button>
+                <button type="button" data-accion="servir" hidden>Servir pedido</button>
+                <button type="button" data-accion="cancelar" class="peligro" hidden>Cancelar pedido</button>
+            </div>
+            <p id="ayuda-estado" class="ayuda"></p>
+        </section>
+
+        <section aria-labelledby="titulo-lineas">
+            <h2 id="titulo-lineas">Líneas</h2>
+            <div class="tabla-scroll">
+                <table>
+                    <thead>
+                    <tr>
+                        <th scope="col">Producto</th><th scope="col">Descripción</th>
+                        <th scope="col" class="numero">Cantidad</th><th scope="col" class="numero">Precio</th>
+                        <th scope="col" class="numero">Dto.</th><th scope="col" class="numero">IVA</th>
+                        <th scope="col" class="numero">Base</th><th scope="col" class="numero">Cuota IVA</th>
+                        <th scope="col" class="numero">Total</th>
+                    </tr>
+                    </thead>
+                    <tbody id="lineas"></tbody>
+                    <tfoot>
+                    <tr><th scope="row" colspan="8">Base imponible</th><td id="base" class="numero"></td></tr>
+                    <tr><th scope="row" colspan="8">IVA</th><td id="iva" class="numero"></td></tr>
+                    <tr class="total"><th scope="row" colspan="8">Total</th><td id="total" class="numero"></td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+    </article>
+</main>
+</body>
+</html>

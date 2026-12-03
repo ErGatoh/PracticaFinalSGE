@@ -60,11 +60,32 @@ Manuel · Grupo 3 · Sprint 1, paquete C.
 - `DatosFiscalesLocal` simula el NIF y la razón social de CRM (I1).
 - Las pantallas son `facturas.html` (listado y emisión) y `factura-detalle.html?id=` (impresión, cobro y anulación).
 
-**Pendiente de integrar.** `PedidoFacturacionProvisional` ocupa el sitio de `PedidoFacturacionService` (paquete B). Cuando esté subido, cambia el tipo en `FacturaService` y borra la clase provisional. Mientras no exista `/servir`, puedes preparar un pedido de prueba en la base de desarrollo:
+**Integrado con el paquete B.** `FacturaService` usa `PedidoFacturacionService`: obtiene el pedido `SERVIDO` y lo marca `FACTURADO` en la misma transacción que crea la factura. Para preparar un pedido `SERVIDO`, confírmalo y sírvelo con las peticiones de [Estados del pedido](#estados-del-pedido).
 
-```sql
-UPDATE pedidos_venta SET estado = 'SERVIDO' WHERE id = 1;
-```
+## Estados del pedido
+
+Adrián · Grupo 3 · Sprint 1, paquete B.
+
+| Petición | Qué hace |
+|---|---|
+| `POST /api/pedidos/{id}/confirmar` | `BORRADOR` → `CONFIRMADO`. Exige al menos una línea y cliente `ACTIVO` (I1). |
+| `POST /api/pedidos/{id}/servir` | `CONFIRMADO` → `SERVIDO`. Registra una salida por línea en Inventario (I2) con el número `PV` como referencia. |
+| `POST /api/pedidos/{id}/cancelar` | `BORRADOR` o `CONFIRMADO` → `CANCELADO`. No mueve stock. |
+
+- Las tres peticiones van sin cuerpo y responden el `Pedido` actualizado. Cualquier transición que no esté en el [diagrama de estados](../docs/uml/estados.puml), o repetir una ya hecha, devuelve 409 con el formato común de error.
+- `TransicionPedido` es la tabla del diagrama y `TransicionPedidoService` aplica las reglas. El alta y la edición siguen en `PedidoVentaService`.
+- Si falta stock al servir, devuelve 409 y el pedido sigue `CONFIRMADO`. `SalidasInventarioLocal` simula Inventario con el producto 2 (MON-024) y stock inicial 6: comprueba todas las líneas antes de descontar, así que salen todas o ninguna. El stock vive en memoria y se reinicia al arrancar.
+- `PedidoFacturacionService` ofrece a Facturación `obtenerPedidoServido(pedidoId)` y `marcarFacturado(pedidoId)`. Dan 404 si el pedido no existe y 409 si no está `SERVIDO`. Exigen una transacción abierta, como `NumeracionVenta`, y bloquean el pedido para que no se facture dos veces a la vez.
+- La pantalla es `pedido-detalle.html?id=`: datos, líneas, importes, estado y solo las acciones que permite ese estado. Si una acción falla, muestra el mensaje del servidor y recarga el pedido. En `SERVIDO` enlaza a facturas.
+
+Para la demo, con el servicio recién arrancado:
+
+1. Crea un pedido con cantidad 2 y ábrelo desde **Ver detalle**.
+2. Pulsa **Confirmar pedido** y **Servir pedido**: queda `SERVIDO` y el stock del producto 2 baja de 6 a 4.
+3. Emítelo desde **Facturas** y cóbralo: el pedido pasa a `FACTURADO`.
+4. Crea otro pedido con cantidad 7, confírmalo y pulsa **Servir pedido**: aparece «Stock insuficiente» y el pedido sigue `CONFIRMADO`.
+
+Los tests `TransicionPedidoTest`, `TransicionPedidoServiceTest`, `PedidoFacturacionServiceTest` y `PedidoTransicionApiTest` prueban la tabla, cada regla con Mockito y el recorrido por HTTP hasta la factura. La carpeta «Estados del pedido» de [la colección Postman](../docs/postman.json) repite los casos y va antes de «Facturas y cobros», que la necesita.
 
 ## Puertos y CORS
 
@@ -90,3 +111,5 @@ Se utilizó ChatGPT como apoyo para implementar y comprobar la base Java, la API
 También se utilizó ChatGPT para simplificar la portada común, configurar CORS y comprobar la colección Postman del Sprint 1.
 
 Se utilizó Claude (Claude Code) para implementar y probar las facturas y los cobros del paquete C: backend, pantallas, tests y casos de Postman.
+
+Se utilizó Claude como apoyo para implementar y probar las transiciones del pedido, la simulación de Inventario, el servicio para Facturación y la pantalla de detalle del paquete B.

@@ -28,7 +28,7 @@ if (menu) {
 
     const enlaces = [
         { href: "./index.html", texto: "Inicio", paginas: ["", "index.html"] },
-        { href: "./pedidos.html", texto: "Pedidos", paginas: ["pedidos.html"] },
+        { href: "./pedidos.html", texto: "Pedidos", paginas: ["pedidos.html", "pedido-detalle.html"] },
         { href: "./pedido-formulario.html", texto: "Crear pedido", paginas: ["pedido-formulario.html"] },
         { href: "./facturas.html", texto: "Facturas", paginas: ["facturas.html", "factura-detalle.html"] },
         { href: "http://localhost:8080", texto: "Volver al portal" },

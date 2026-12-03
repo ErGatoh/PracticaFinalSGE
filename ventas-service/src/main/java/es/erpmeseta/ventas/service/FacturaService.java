@@ -21,12 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FacturaService {
     private final FacturaRepository facturas;
-    private final PedidoFacturacionProvisional pedidos;
+    private final PedidoFacturacionService pedidos;
     private final DatosFiscales datosFiscales;
     private final NumeracionVenta numeracion;
     private final Clock reloj;
 
-    public FacturaService(FacturaRepository facturas, PedidoFacturacionProvisional pedidos,
+    public FacturaService(FacturaRepository facturas, PedidoFacturacionService pedidos,
                           DatosFiscales datosFiscales, NumeracionVenta numeracion, Clock reloj) {
         this.facturas = facturas;
         this.pedidos = pedidos;

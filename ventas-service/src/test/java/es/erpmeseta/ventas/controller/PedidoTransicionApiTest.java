@@ -95,6 +95,26 @@ class PedidoTransicionApiTest {
     }
 
     @Test
+    void sumaCantidadesDeVariasLineasSinDesbordarNiMoverStock() throws Exception {
+        long id = json.readTree(api.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"clienteId":3,"comercialId":2,"lineas":[
+                                  {"productoId":2,"cantidad":2147483647,"descuento":0},
+                                  {"productoId":2,"cantidad":2147483647,"descuento":0}
+                                ]}
+                                """))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsByteArray())
+                .path("id").asLong();
+
+        accion(id, "confirmar").andExpect(status().isOk());
+        accion(id, "servir").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(containsString("solicitado 4294967294")));
+        api.perform(get("/api/pedidos/{id}", id)).andExpect(jsonPath("$.estado").value("CONFIRMADO"));
+        assertThat(inventario.stockDisponible(2L)).isEqualTo(6);
+        assertThat(inventario.movimientos()).isEmpty();
+    }
+
+    @Test
     void noConfirmaUnBorradorSinLineas() throws Exception {
         long id = json.readTree(api.perform(post("/api/pedidos").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"clienteId\":3,\"comercialId\":2,\"lineas\":[]}"))

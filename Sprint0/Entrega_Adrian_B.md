@@ -15,10 +15,10 @@ Los dos están alineados con el contrato de la API de Jorge (`docs/openapi.yaml`
 
 | Archivo | Qué es |
 |---|---|
-| [clases.puml](../docs/uml/clases.puml) | Código PlantUML del diagrama de clases. |
-| [casos-uso.puml](../docs/uml/casos-uso.puml) | Código PlantUML del diagrama de casos de uso. |
+| [clases.puml](../docs/uml/clases.puml) · [Imagen](../docs/uml/clases-ventas.png) | Diagrama de clases. |
+| [casos-uso.puml](../docs/uml/casos-uso.puml) · [Imagen](../docs/uml/casos-uso-ventas.png) | Diagrama de casos de uso. |
 
-El enunciado pide la fuente (PlantUML o similar) y la imagen. Al final de esta ficha se explica cómo exportar las imágenes.
+La fuente y su imagen se entregan juntas. Al final de esta ficha se explica cómo regenerarlas.
 
 ## 3. Diagrama de clases
 

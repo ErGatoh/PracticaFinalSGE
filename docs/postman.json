@@ -819,6 +819,26 @@
               }
             }
           ]
+        },
+        {
+          "name": "Exportar las facturas del día",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "text/csv" }],
+            "url": "{{baseUrl}}/api/facturas/export.csv?desde={{fechaFactura}}&hasta={{fechaFactura}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSV descargable\", function () { pm.response.to.have.status(200); pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"facturas.csv\"); });",
+                  "pm.test(\"Incluye la factura del día con saldo cero\", function () { pm.expect(pm.response.text()).to.match(/;COBRADA;200\\.00;42\\.00;242\\.00;242\\.00;0\\.00/); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

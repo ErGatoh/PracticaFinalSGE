@@ -78,8 +78,14 @@ class FacturaTest {
     }
 
     @Test
-    void unaFacturaDeCeroEurosNoVence() {
-        assertThat(facturaDe("100").estadoEn(VENCIMIENTO.plusDays(1))).isEqualTo(EstadoFactura.EMITIDA);
+    void unaFacturaDeCeroEurosQuedaCobradaSinRegistrarUnPago() {
+        Factura gratuita = facturaDe("100");
+        assertThat(gratuita.estadoEn(EMISION)).isEqualTo(EstadoFactura.COBRADA);
+        assertThat(gratuita.estadoEn(VENCIMIENTO.plusDays(1))).isEqualTo(EstadoFactura.COBRADA);
+        assertThat(gratuita.getPendiente()).isZero();
+        assertThat(gratuita.getCobros()).isEmpty();
+        comprobarError(Tipo.CONFLICTO, () -> gratuita.registrarCobro(
+                new Cobro(EMISION, new BigDecimal("0.01"), MetodoPago.TARJETA), EMISION));
     }
 
     private void cobrar(String importe, LocalDate fecha, LocalDate hoy) {

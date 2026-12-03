@@ -7,6 +7,8 @@ const mensaje = document.querySelector("#mensaje");
 const emitir = document.querySelector("#emitir");
 const datosEmitir = document.querySelector("#datos-emitir");
 const mensajeEmitir = document.querySelector("#mensaje-emitir");
+const exportar = document.querySelector("#exportar");
+const mensajeExportar = document.querySelector("#mensaje-exportar");
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 
 let ultimaPeticion = 0;
@@ -94,5 +96,31 @@ filtros.addEventListener("submit", (evento) => {
     cargarFacturas();
 });
 filtros.addEventListener("reset", () => cargarFacturas(false));
+
+exportar.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const consulta = new URLSearchParams();
+    for (const [nombre, valor] of new FormData(exportar)) {
+        if (valor) consulta.set(nombre, valor);
+    }
+    const boton = exportar.querySelector("button");
+    boton.disabled = true;
+    mostrar(mensajeExportar, "Preparando el CSV…");
+    try {
+        const csv = await apiFetch(consulta.size ? `/facturas/export.csv?${consulta}` : "/facturas/export.csv");
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.download = "facturas.csv";
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+        mostrar(mensajeExportar, "CSV preparado.");
+    } catch (error) {
+        mostrar(mensajeExportar, error.message, true);
+    } finally {
+        boton.disabled = false;
+    }
+});
+
 cargarPedidosServidos();
 cargarFacturas();

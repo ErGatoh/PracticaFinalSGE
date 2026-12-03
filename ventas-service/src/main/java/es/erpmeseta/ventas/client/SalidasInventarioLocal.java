@@ -26,9 +26,9 @@ public class SalidasInventarioLocal implements SalidasInventario {
     @Override
     public synchronized void registrarSalidas(String referenciaExterna, List<Salida> salidas) {
         // Primero se comprueba todo y después se descuenta: o salen todas las líneas o ninguna.
-        Map<Long, Integer> solicitado = new LinkedHashMap<>();
+        Map<Long, Long> solicitado = new LinkedHashMap<>();
         for (Salida salida : salidas) {
-            solicitado.merge(salida.productoId(), salida.cantidad(), Integer::sum);
+            solicitado.merge(salida.productoId(), (long) salida.cantidad(), Math::addExact);
         }
         solicitado.forEach((productoId, cantidad) -> {
             Integer disponible = stock.get(productoId);
@@ -41,7 +41,8 @@ public class SalidasInventarioLocal implements SalidasInventario {
                         + ": disponible " + disponible + ", solicitado " + cantidad + ".");
             }
         });
-        solicitado.forEach((productoId, cantidad) -> stock.merge(productoId, -cantidad, Integer::sum));
+        solicitado.forEach((productoId, cantidad) ->
+                stock.computeIfPresent(productoId, (id, disponible) -> disponible - Math.toIntExact(cantidad)));
         for (Salida salida : salidas) {
             movimientos.add(new Movimiento(referenciaExterna, salida.productoId(), salida.cantidad()));
         }

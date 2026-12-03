@@ -361,7 +361,7 @@
       "tags":
         - "Facturas"
       "summary": "Facturar un pedido SERVIDO."
-      "description": "Una factura por pedido. Copia datos fiscales de CRM (I1), líneas e importes del pedido, sin consultar precios actuales. Genera F-año-correlativo sin huecos; vencimiento fechaEmision + 30 días naturales. Factura EMITIDA y pedido FACTURADO en la misma transacción local. Segundo intento: 409."
+      "description": "Una factura por pedido. Copia datos fiscales de CRM (I1), líneas e importes del pedido, sin consultar precios actuales. Genera F-año-correlativo sin huecos; vencimiento fechaEmision + 30 días naturales. Guarda la factura y marca el pedido FACTURADO en la misma transacción local. La factura queda EMITIDA o COBRADA si el total es cero. Segundo intento: 409."
       "responses":
         "201":
           "description": "Operación correcta."
@@ -495,7 +495,7 @@
       "tags":
         - "Facturas"
       "summary": "Exportar libro de facturas."
-      "description": "UTF-8, separador punto y coma, decimales con punto, fechas ISO. Filtros inclusivos por fechaEmision. Incluye estados y excluye ANULADA (decisión pendiente de ratificación). Vacío: solo cabecera. Datos textuales neutralizados frente a fórmulas de hoja de cálculo."
+      "description": "UTF-8, separador punto y coma, decimales con punto, fechas ISO. Filtros inclusivos por fechaEmision. Incluye estados y excluye ANULADA. Vacío: solo cabecera. Datos textuales neutralizados frente a fórmulas de hoja de cálculo."
       "parameters":
         - "name": "desde"
           "in": "query"

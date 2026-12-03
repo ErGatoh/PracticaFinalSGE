@@ -25,31 +25,32 @@ Estas son las convenciones internas de este sprint. docs/openapi.yaml define el 
 
 JORGE · A — PEDIDOS (PDF, págs. 23–24)
 - Crear PedidoVenta y LineaPedidoVenta. Implementar alta, listado con filtros, consulta y edición solo en BORRADOR.
-- Validar cliente, comercial y productos con datos simulados cuando corresponda. Guardar descripción, precio e IVA en cada línea. Calcular descuento, base, IVA y total con BigDecimal y HALF_UP a dos decimales. Numerar los pedidos de forma correlativa por año.
+- Validar cliente, comercial y productos con datos simulados cuando corresponda. Guardar descripción, precio e IVA en cada línea. Calcular descuento, base, IVA y total con BigDecimal y HALF_UP a dos decimales. Numerar los pedidos de forma correlativa por año y sin huecos (pág. 24).
 - Crear el listado y el formulario web con líneas editables y totales visibles. Probar cálculos, validaciones y edición.
 - Para arrancar por tu cuenta, prueba alta, consulta y edición sobre pedidos BORRADOR con los datos comunes. Usa las simulaciones de CRM, RRHH y consulta de productos.
 
 ADRIÁN · B — ESTADOS DEL PEDIDO (PDF, págs. 23–24 y 31)
 - Confirmar, servir y cancelar siguiendo el diagrama de estados. Confirmar requiere al menos una línea y cliente activo. Cancelar solo desde BORRADOR o CONFIRMADO.
-- Simular la salida de Inventario al servir. Si falta stock, devolver 409 y conservar el estado CONFIRMADO.
+- Simular una salida de Inventario por línea al servir, con el número PV como referencia externa. Si falta stock, devolver 409 y conservar el estado CONFIRMADO (págs. 23–24 y figura 12).
 - Crear el detalle del pedido con sus líneas, importes, estado y acciones disponibles. Probar transiciones válidas e inválidas.
 - Para arrancar por tu cuenta, usa pedidos de prueba ya creados en BORRADOR o CONFIRMADO y simula el repositorio y las respuestas externas en los tests. Puedes preparar el detalle con el ejemplo Pedido del contrato mientras se implementa la consulta real.
 
 MANUEL · C — FACTURAS Y COBROS (PDF, págs. 23–24)
-- Crear Factura y Cobro. Emitir una factura desde un pedido SERVIDO y marcar el pedido FACTURADO al emitirla. Aplicar la numeración anual y el vencimiento a 30 días.
+- Crear Factura y Cobro. Emitir una factura desde un pedido SERVIDO, copiar NIF y razón social y marcar el pedido FACTURADO en la misma transacción. Aplicar la numeración anual sin huecos y el vencimiento a 30 días (págs. 7 y 24).
 - Registrar cobros sin superar el importe pendiente. Gestionar los estados de factura y la anulación según el contrato.
 - Crear listado, vista imprimible y formulario de cobro. Probar emisión, vencimiento, anulación y límites de cobro.
 - Para arrancar por tu cuenta, simula las dos operaciones del servicio de pedidos con un pedido SERVIDO de ejemplo y prueba también el rechazo de un CONFIRMADO. El detalle de factura usa los datos del listado que devuelve el contrato.
 
 MARIAN · D — BASE COMÚN (PDF, págs. 12, 15, 24 y 34)
-- Preparar el menú y el diseño común de la web. Enlazar las pantallas de pedidos y facturas conforme estén disponibles.
+- Preparar el menú y el diseño común de la web. Enlazar Pedidos, Facturas y el regreso al portal (pág. 15).
 - Centralizar las llamadas a la API en js/api.js y su dirección en js/config.js. Configurar CORS en el backend para que la web pueda usar la API en local.
 - Reunir la colección Postman en docs/postman.json. Cada responsable aporta los casos de su parte. El menú, CORS y esta coordinación son el reparto interno de D para Sprint 1.
+- Incorporar la descarga del libro de facturas en CSV a la entrega del módulo aislado, según el endpoint del contrato y el reparto del PDF (págs. 23–24).
 - Para arrancar por tu cuenta, prueba el menú desde index.html y apiFetch con respuestas de ejemplo. Usa CORS_ALLOWED_ORIGINS para los orígenes permitidos y enlaza las pantallas con los nombres pactados conforme se incorporen.
 
 ACUERDOS Y ENTREGA COMÚN (PDF, págs. 10–15 y 34)
 - Partir de docs/openapi.yaml y los UML de Sprint 0. Revisar juntos los cambios que afecten a nombres, datos o reglas compartidas.
 - Compartir pronto los archivos base, los nombres y las firmas de esta hoja. Durante el desarrollo, usar sustitutos de prueba para las partes que aún no estén disponibles. Al integrar, conectar las implementaciones reales de Ventas y conservar las simulaciones de los otros módulos.
-- Usar Java 21, Spring Boot, Maven y MySQL para el backend, y HTML/CSS/JS para la web. Cargar datos de prueba y simular las dependencias externas respetando sus contratos. Cada persona escribe pruebas para las reglas de su parte.
+- Usar Java 21, Spring Boot, Maven y MySQL para el backend, y HTML/CSS/JS para la web. Cargar datos de prueba y simular las dependencias externas respetando sus contratos. Cada persona escribe al menos una prueba por regla de negocio de su parte (pág. 10).
 - Demostrar juntos el recorrido pedido → confirmar → servir → facturar → cobrar, más un caso de stock insuficiente. Entrega E2: demo del módulo aislado y etiqueta v0.1.
 - Las integraciones reales, el cuadro de mando y la dockerización del módulo corresponden al Sprint 2 (PDF, pág. 34).

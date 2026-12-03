@@ -20,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FacturaService {
+    private static final String CABECERA_CSV = "numero;fechaEmision;fechaVencimiento;clienteId;nifCliente;"
+            + "razonSocialCliente;estado;baseImponible;totalIva;total;totalCobrado;pendiente";
     private final FacturaRepository facturas;
     private final PedidoFacturacionService pedidos;
     private final DatosFiscales datosFiscales;
@@ -61,6 +63,34 @@ public class FacturaService {
                 .filter(factura -> estado == null || factura.estadoEn(hoy) == estado)
                 .map(factura -> FacturaRespuesta.desde(factura, hoy))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public String exportarCsv(LocalDate desde, LocalDate hasta) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new ErrorVentas(Tipo.DATOS_INVALIDOS, "'desde' debe ser anterior o igual a 'hasta'.");
+        }
+        LocalDate hoy = LocalDate.now(reloj);
+        StringBuilder csv = new StringBuilder(CABECERA_CSV).append('\n');
+        for (Factura factura : facturas.buscarParaExportar(EstadoFactura.ANULADA, desde, hasta)) {
+            csv.append(String.join(";", factura.getNumero(), factura.getFechaEmision().toString(),
+                    factura.getFechaVencimiento().toString(), factura.getClienteId().toString(),
+                    campoCsv(factura.getNifCliente()), campoCsv(factura.getRazonSocialCliente()),
+                    factura.estadoEn(hoy).name(), factura.getBaseImponible().toPlainString(),
+                    factura.getTotalIva().toPlainString(), factura.getTotal().toPlainString(),
+                    factura.getTotalCobrado().toPlainString(), factura.getPendiente().toPlainString()))
+                    .append('\n');
+        }
+        return csv.toString();
+    }
+
+    private static String campoCsv(String valor) {
+        String texto = valor.stripLeading();
+        if (valor.startsWith("\t") || valor.startsWith("\r") || valor.startsWith("\n")
+                || (!texto.isEmpty() && "=+-@".indexOf(texto.charAt(0)) >= 0)) {
+            valor = "'" + valor;
+        }
+        return "\"" + valor.replace("\"", "\"\"") + "\"";
     }
 
     @Transactional

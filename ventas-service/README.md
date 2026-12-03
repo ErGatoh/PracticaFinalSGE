@@ -42,7 +42,9 @@ La API escucha en el puerto 8083. El perfil `local` simula CRM, RRHH e Inventari
 
 El pedido queda en `BORRADOR`, con base de 180 €, IVA de 37,80 € y total de 217,80 €. Los tests usan una base de datos H2 en memoria y se ejecutan sin instalar MySQL.
 
-Importa [la colección Postman](../docs/postman.json) y ejecútala en orden contra una base de desarrollo para probar Pedidos.
+Importa [la colección Postman](../docs/postman.json) y ejecútala en orden contra una base de desarrollo para probar pedidos, transiciones, facturas, cobros y CSV.
+
+Para la demo, arranca con el perfil `local` y la base MySQL de desarrollo. Crea un pedido con dos monitores, confírmalo, sírvelo y emite la factura desde **Facturas**. Registra el cobro y descarga el CSV desde esa pantalla. Un pedido de siete monitores devuelve un aviso de stock insuficiente y permanece confirmado. Reinicia Spring antes de repetir la colección completa para reponer el stock simulado.
 
 ## Facturas y cobros
 
@@ -113,3 +115,5 @@ También se utilizó ChatGPT para simplificar la portada común, configurar CORS
 Se utilizó Claude (Claude Code) para implementar y probar las facturas y los cobros del paquete C: backend, pantallas, tests y casos de Postman.
 
 Se utilizó Claude como apoyo para implementar y probar las transiciones del pedido, la simulación de Inventario, el servicio para Facturación y la pantalla de detalle del paquete B.
+
+Se utilizó ChatGPT para corregir y verificar la suma de stock, las facturas de importe cero y la exportación CSV.

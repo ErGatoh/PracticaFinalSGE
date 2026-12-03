@@ -85,13 +85,13 @@ public class Factura {
         this.baseImponible = pedido.getBaseImponible();
         this.totalIva = pedido.getTotalIva();
         this.total = pedido.getTotal();
-        this.estado = EstadoFactura.EMITIDA;
+        this.estado = total.signum() == 0 ? EstadoFactura.COBRADA : EstadoFactura.EMITIDA;
     }
 
     /** Una factura vencida también se puede cobrar. */
     public void registrarCobro(Cobro cobro, LocalDate hoy) {
-        if (estado != EstadoFactura.EMITIDA) {
-            throw new ErrorVentas(Tipo.CONFLICTO, "No se puede cobrar una factura " + estado + ".");
+        if (estadoRegistrado() != EstadoFactura.EMITIDA) {
+            throw new ErrorVentas(Tipo.CONFLICTO, "No se puede cobrar una factura " + estadoRegistrado() + ".");
         }
         if (cobro.getFecha().isBefore(fechaEmision) || cobro.getFecha().isAfter(hoy)) {
             throw new ErrorVentas(Tipo.DATOS_INVALIDOS,
@@ -110,8 +110,8 @@ public class Factura {
 
     /** Conserva el número y el histórico. El pedido sigue FACTURADO. */
     public void anular() {
-        if (estado != EstadoFactura.EMITIDA) {
-            throw new ErrorVentas(Tipo.CONFLICTO, "No se puede anular una factura " + estado + ".");
+        if (estadoRegistrado() != EstadoFactura.EMITIDA) {
+            throw new ErrorVentas(Tipo.CONFLICTO, "No se puede anular una factura " + estadoRegistrado() + ".");
         }
         if (!cobros.isEmpty()) {
             throw new ErrorVentas(Tipo.CONFLICTO, "No se puede anular una factura con cobros.");
@@ -126,7 +126,11 @@ public class Factura {
     }
 
     public EstadoFactura estadoEn(LocalDate hoy) {
-        return estaVencida(hoy) ? EstadoFactura.VENCIDA : estado;
+        return estaVencida(hoy) ? EstadoFactura.VENCIDA : estadoRegistrado();
+    }
+
+    private EstadoFactura estadoRegistrado() {
+        return estado == EstadoFactura.EMITIDA && total.signum() == 0 ? EstadoFactura.COBRADA : estado;
     }
 
     public BigDecimal getTotalCobrado() {

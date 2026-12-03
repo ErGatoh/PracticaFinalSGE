@@ -45,6 +45,17 @@
         </div>
     </form>
     <p id="mensaje" role="status" aria-live="polite"></p>
+    <form id="exportar">
+        <fieldset>
+            <legend>Exportar libro de facturas</legend>
+            <div class="campos">
+                <label>Emisión desde <input type="date" name="desde"></label>
+                <label>Emisión hasta <input type="date" name="hasta"></label>
+                <button type="submit" class="secundario">Descargar CSV</button>
+            </div>
+            <p id="mensaje-exportar" role="status" aria-live="polite"></p>
+        </fieldset>
+    </form>
     <div class="tabla-scroll">
         <table id="tabla" hidden>
             <caption class="solo-lectura">Resultado de la búsqueda de facturas</caption>

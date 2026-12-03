@@ -9,6 +9,7 @@ import es.erpmeseta.ventas.repository.PedidoVentaRepository;
 import es.erpmeseta.ventas.service.FacturaService;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -29,6 +30,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -184,6 +187,34 @@ class FacturaApiTest {
         enviar(ruta, cuerpoCobro(manana, "10", "TARJETA")).andExpect(status().isBadRequest());
         enviar(ruta, cuerpoCobro(hoy, "10", "BIZUM")).andExpect(status().isBadRequest());
         assertThat(facturaListada(id).path("cobros")).isEmpty();
+    }
+
+    @Test
+    void exportaSoloFacturasDelIntervaloYEscapaLosDatosFiscales() throws Exception {
+        LocalDate hoy = LocalDate.now(reloj);
+        long id = pedidoEn(EstadoPedidoVenta.FACTURADO);
+        String numero = "F-2001-" + id;
+        transaccion.executeWithoutResult(tx -> facturas.save(new Factura(numero, hoy,
+                pedidos.findById(id).orElseThrow(), "B00000000", "=dato;\"Academía\"")));
+        JsonNode anulada = facturaNueva();
+        api.perform(post("/api/facturas/{id}/anular", anulada.path("id").asLong()))
+                .andExpect(status().isOk());
+
+        String csv = api.perform(get("/api/facturas/export.csv").param("desde", hoy.toString())
+                        .param("hasta", hoy.toString()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"facturas.csv\""))
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(csv).startsWith("numero;fechaEmision;fechaVencimiento;")
+                .contains(numero + ";", "\"'=dato;\"\"Academía\"\"\";EMITIDA;200.00;42.00;242.00;0.00;242.00")
+                .doesNotContain(anulada.path("numero").asText() + ";");
+
+        String sinFilas = api.perform(get("/api/facturas/export.csv").param("hasta", "2000-01-01"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(sinFilas.lines()).hasSize(1);
+        api.perform(get("/api/facturas/export.csv").param("desde", "2026-12-03")
+                .param("hasta", "2026-12-02")).andExpect(status().isBadRequest());
     }
 
     private long pedidoEn(EstadoPedidoVenta estado) throws Exception {

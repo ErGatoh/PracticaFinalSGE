@@ -4,12 +4,14 @@ import es.erpmeseta.ventas.client.CatalogoVentas;
 import es.erpmeseta.ventas.dto.Pedido;
 import es.erpmeseta.ventas.dto.PedidoEntrada;
 import es.erpmeseta.ventas.dto.PedidoEntrada.LineaEntrada;
+import es.erpmeseta.ventas.dto.PrecioProductoPedido;
 import es.erpmeseta.ventas.exception.ErrorVentas;
 import es.erpmeseta.ventas.exception.ErrorVentas.Tipo;
 import es.erpmeseta.ventas.model.EstadoPedidoVenta;
 import es.erpmeseta.ventas.model.LineaPedidoVenta;
 import es.erpmeseta.ventas.model.PedidoVenta;
 import es.erpmeseta.ventas.repository.PedidoVentaRepository;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PedidoVentaService {
+    // Los importes del pedido se guardan en columnas DECIMAL(19,2).
+    private static final BigDecimal MAXIMO_TOTAL = new BigDecimal("99999999999999999.99");
+
     private final PedidoVentaRepository pedidos;
     private final NumeracionVenta numeracion;
     private final CatalogoVentas catalogo;
@@ -39,6 +44,7 @@ public class PedidoVentaService {
         String numero = numeracion.siguientePedido(fecha.getYear());
         PedidoVenta pedido = new PedidoVenta(numero, fecha, entrada.clienteId(),
                 entrada.comercialId(), entrada.observaciones(), lineas);
+        validarTotal(pedido);
         return Pedido.desde(pedidos.saveAndFlush(pedido));
     }
 
@@ -52,6 +58,7 @@ public class PedidoVentaService {
         validarReferencias(entrada);
         pedido.editarBorrador(entrada.clienteId(), entrada.comercialId(), entrada.observaciones(),
                 prepararLineas(entrada));
+        validarTotal(pedido);
         pedidos.flush();
         return Pedido.desde(pedido);
     }
@@ -59,6 +66,11 @@ public class PedidoVentaService {
     @Transactional(readOnly = true)
     public Pedido consultar(Long id) {
         return Pedido.desde(pedidos.findById(id).orElseThrow(() -> noEncontrado("Pedido", id)));
+    }
+
+    public PrecioProductoPedido consultarPrecioProducto(Long id) {
+        var producto = buscarProducto(id);
+        return new PrecioProductoPedido(producto.precioVenta(), producto.iva());
     }
 
     @Transactional(readOnly = true)
@@ -88,14 +100,23 @@ public class PedidoVentaService {
         return entrada.lineas().stream().map(this::prepararLinea).toList();
     }
 
+    private void validarTotal(PedidoVenta pedido) {
+        if (pedido.getTotal().compareTo(MAXIMO_TOTAL) > 0) {
+            throw new ErrorVentas(Tipo.DATOS_INVALIDOS, "El importe total del pedido supera el máximo permitido.");
+        }
+    }
+
     private LineaPedidoVenta prepararLinea(LineaEntrada linea) {
         if (linea.descuento().stripTrailingZeros().scale() > 2) {
             throw new ErrorVentas(Tipo.DATOS_INVALIDOS, "El descuento admite hasta dos decimales.");
         }
-        var producto = catalogo.buscarProducto(linea.productoId())
-                .orElseThrow(() -> noEncontrado("Producto", linea.productoId()));
+        var producto = buscarProducto(linea.productoId());
         return new LineaPedidoVenta(linea.productoId(), producto.descripcion(), linea.cantidad(),
                 producto.precioVenta(), linea.descuento(), producto.iva());
+    }
+
+    private CatalogoVentas.Producto buscarProducto(Long id) {
+        return catalogo.buscarProducto(id).orElseThrow(() -> noEncontrado("Producto", id));
     }
 
     private ErrorVentas noEncontrado(String recurso, Long id) {

@@ -3,11 +3,11 @@ package es.erpmeseta.ventas.client;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("local")
+@ConditionalOnProperty(name = "ventas.catalogo.rest", havingValue = "false", matchIfMissing = true)
 class CatalogoVentasLocal implements CatalogoVentas {
     private static final Map<Long, Cliente> CLIENTES = Map.of(
             1L, new Cliente(true),

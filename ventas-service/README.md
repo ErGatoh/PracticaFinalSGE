@@ -13,6 +13,27 @@ El [contrato del módulo](../docs/openapi.yaml) describe el conjunto de Ventas. 
 
 El backend usa capas: el controlador recibe la petición, el servicio valida y calcula, y el repositorio guarda o consulta el pedido. Los DTO definen el JSON de la API.
 
+## Sprint 2 · Pedidos por REST
+
+El alta y la edición comprueban que el cliente esté activo en CRM (I1) y que el empleado tenga rol `COMERCIAL` en RRHH (I3). Ventas lee el producto en Inventario (I2) y guarda su descripción, precio e IVA en cada línea. Si Inventario omite la descripción, Ventas guarda el nombre. Si el catálogo cambia, el pedido conserva los datos guardados. Al editar un borrador, Ventas vuelve a consultar el catálogo para las líneas que se guardan.
+
+Para usar las consultas HTTP, define estas variables antes de arrancar la API. El catálogo incluido sigue disponible para la demo aislada del Sprint 1.
+
+| Variable | Valor por defecto | Uso |
+|---|---|---|
+| `VENTAS_CATALOGO_REST` | `false` | Con `true`, usa las consultas REST. |
+| `CRM_SERVICE_URL` | `http://localhost:8081` | Base de CRM. |
+| `RRHH_SERVICE_URL` | `http://localhost:8085` | Base de RRHH. |
+| `INVENTARIO_SERVICE_URL` | `http://localhost:8082` | Base de Inventario. |
+
+El formulario consulta a Ventas para estimar el importe con el precio actual. El servidor calcula el total definitivo al guardar. Una referencia inexistente devuelve 404, un cliente que no esté activo o un empleado sin el rol exigido devuelve 409 y un proveedor caído o que tarde más de 3 segundos devuelve 503. La web muestra el mensaje de la API.
+
+La opción REST también aplica a la consulta de cliente al confirmar. Los movimientos de stock y los datos fiscales siguen usando las simulaciones del perfil `local`.
+
+Los tests `PedidoIntegracionRestTest` comprueban el alta, la edición, el precio histórico y los errores con servidores HTTP simulados. Para probar con proveedores configurados, selecciona **Sprint 2 · Pedidos por REST** en [Postman](../docs/postman.json) y define `pedidosRest=true` en el entorno. Para el caso de caída, detén RRHH, habilita `rrhhCaido=true` y ejecuta solo esa petición. El esquema de RRHH sigue la respuesta provisional con el campo `rol`.
+
+Se utilizó Codex como apoyo para implementar y comprobar las consultas REST y la estimación del formulario de Pedidos.
+
 ## Cómo probarlo
 
 Desde la raíz, con Java 21 y Maven:

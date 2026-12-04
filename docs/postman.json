@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ERP Meseta · Ventas",
-    "description": "Sprint 1. Ejecuta las peticiones en orden en una base de desarrollo. El alta guarda pedidoId, numeroPedido y fechaPedido para las siguientes peticiones.",
+    "description": "Ejecuta los casos de Sprint 1 en una base de desarrollo con el catálogo local. Para probar Sprint 2 por REST, ejecuta por separado la carpeta Sprint 2 · Pedidos por REST.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -244,6 +244,271 @@
                 "exec": [
                   "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
                   "pm.test(\"Se informa la regla incumplida\", function () { pm.expect(pm.response.json().message).to.eql(\"El cliente debe estar ACTIVO.\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sprint 2 · Pedidos por REST",
+      "description": "Activa pedidosRest=true en el entorno para ejecutar esta carpeta con los proveedores configurados. Ejecuta el caso de RRHH caído por separado con rrhhCaido=true y el proveedor detenido. El caso del precio histórico puede repetirse tras cambiar el precio en Inventario sin editar el pedido.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get('pedidosRest') !== 'true') pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Consultar el precio vigente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/productos/2/precio"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve precio e IVA', () => { const p = pm.response.json(); pm.expect(p.precioUnitario).to.be.above(0); pm.expect([4, 10, 21]).to.include(p.iva); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear borrador con los proveedores",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":3,\"comercialId\":2,\"lineas\":[{\"productoId\":2,\"cantidad\":2,\"descuento\":10}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const pedido = pm.response.json();",
+                  "  pm.collectionVariables.set('pedidoRestId', pedido.id);",
+                  "  pm.collectionVariables.set('precioGuardadoRest', pedido.lineas[0].precioUnitario);",
+                  "  pm.test('Copia precio e IVA y guarda el borrador', () => { pm.expect(pedido.estado).to.eql('BORRADOR'); pm.expect(pedido.lineas[0].precioUnitario).to.be.above(0); pm.expect([4, 10, 21]).to.include(pedido.lineas[0].iva); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar el histórico de precio por pedido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoRestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Mantiene el precio guardado', () => pm.expect(pm.response.json().lineas[0].precioUnitario).to.eql(Number(pm.collectionVariables.get('precioGuardadoRest'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar el borrador con el catálogo vigente",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoRestId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":3,\"comercialId\":2,\"lineas\":[{\"productoId\":2,\"cantidad\":3,\"descuento\":0}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const pedido = pm.response.json();",
+                  "  pm.collectionVariables.set('precioGuardadoRest', pedido.lineas[0].precioUnitario);",
+                  "  pm.test('Conserva el pedido y actualiza la cantidad', () => { pm.expect(pedido.id).to.eql(Number(pm.collectionVariables.get('pedidoRestId'))); pm.expect(pedido.lineas[0].cantidad).to.eql(3); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar pedidos de la ficha 360",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos?clienteId=3"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Incluye el nuevo pedido y solo pedidos del cliente 3', () => { const pedidos = pm.response.json(); pm.expect(pedidos.map(pedido => pedido.id)).to.include(Number(pm.collectionVariables.get('pedidoRestId'))); pm.expect(pedidos.every(pedido => pedido.clienteId === 3)).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar cliente inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":999999,\"comercialId\":2,\"lineas\":[{\"productoId\":2,\"cantidad\":2,\"descuento\":10}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test('Indica el cliente', () => pm.expect(pm.response.json().message).to.include('Cliente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar empleado sin rol comercial",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":3,\"comercialId\":1,\"lineas\":[{\"productoId\":2,\"cantidad\":2,\"descuento\":10}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test('Indica el rol exigido', () => pm.expect(pm.response.json().message).to.include('COMERCIAL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mostrar que RRHH no está disponible",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":3,\"comercialId\":2,\"lineas\":[{\"productoId\":2,\"cantidad\":2,\"descuento\":10}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('rrhhCaido') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "pm.test('Indica el servicio caído', () => pm.expect(pm.response.json().message).to.include('RRHH'));"
                 ]
               }
             }

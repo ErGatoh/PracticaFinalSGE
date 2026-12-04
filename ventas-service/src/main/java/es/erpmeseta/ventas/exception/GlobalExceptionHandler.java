@@ -28,6 +28,7 @@ public class GlobalExceptionHandler {
             case DATOS_INVALIDOS -> HttpStatus.BAD_REQUEST;
             case NO_ENCONTRADO -> HttpStatus.NOT_FOUND;
             case CONFLICTO -> HttpStatus.CONFLICT;
+            case DEPENDENCIA_NO_DISPONIBLE -> HttpStatus.SERVICE_UNAVAILABLE;
         };
         return respuesta(estado, ex.getMessage(), request);
     }

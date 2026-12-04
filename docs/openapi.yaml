@@ -15,6 +15,36 @@
   - "name": "Estadísticas"
   - "name": "Sistema"
 "paths":
+  "/api/pedidos/productos/{productoId}/precio":
+    "get":
+      "operationId": "consultarPrecioProductoPedido"
+      "tags": ["Pedidos"]
+      "summary": "Consultar precio e IVA para estimar una línea del pedido."
+      "description": "Ventas consulta el catálogo. El alta y la edición vuelven a consultar el precio y calculan el importe definitivo."
+      "parameters":
+        - "name": "productoId"
+          "in": "path"
+          "required": true
+          "schema": { "type": "integer", "format": "int64", "minimum": 1 }
+      "responses":
+        "200":
+          "description": "Precio de venta e IVA actuales."
+          "content":
+            "application/json":
+              "schema":
+                "type": "object"
+                "required": ["precioUnitario", "iva"]
+                "properties":
+                  "precioUnitario": { "type": "number", "example": 149.90 }
+                  "iva": { "type": "integer", "enum": [4, 10, 21] }
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "404":
+          "$ref": "#/components/responses/Error404"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "503":
+          "$ref": "#/components/responses/Error503"
   "/api/pedidos":
     "get":
       "operationId": "listarPedidos"

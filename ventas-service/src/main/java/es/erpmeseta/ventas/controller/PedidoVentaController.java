@@ -2,6 +2,7 @@ package es.erpmeseta.ventas.controller;
 
 import es.erpmeseta.ventas.dto.Pedido;
 import es.erpmeseta.ventas.dto.PedidoEntrada;
+import es.erpmeseta.ventas.dto.PrecioProductoPedido;
 import es.erpmeseta.ventas.model.EstadoPedidoVenta;
 import es.erpmeseta.ventas.service.PedidoVentaService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,6 +45,12 @@ public class PedidoVentaController {
     @Operation(operationId = "obtenerPedido")
     public Pedido consultar(@PathVariable @Positive Long id) {
         return servicio.consultar(id);
+    }
+
+    @GetMapping("/productos/{productoId}/precio")
+    @Operation(operationId = "consultarPrecioProductoPedido", summary = "Consultar precio e IVA para estimar una línea")
+    public PrecioProductoPedido consultarPrecioProducto(@PathVariable @Positive Long productoId) {
+        return servicio.consultarPrecioProducto(productoId);
     }
 
     @PostMapping

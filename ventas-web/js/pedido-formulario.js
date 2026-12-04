@@ -11,34 +11,58 @@ const campos = ["productoId", "cantidad", "descuento"];
 const id = new URLSearchParams(window.location.search).get("id");
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 
-// Referencia del ejemplo de Sprint 1. El backend vuelve a calcular con el catálogo.
-const productoDePrueba = { productoId: 2, precioUnitario: 100, iva: 21 };
+const consultasPrecio = new WeakMap();
 
 function campo(fila, nombre) {
     return fila.querySelector(`[data-campo="${nombre}"]`);
 }
 
-function agregarLinea(valores = { productoId: 2, cantidad: 1, descuento: 0 }) {
+function agregarLinea(valores = { productoId: "", cantidad: 1, descuento: 0 }) {
     const fila = plantilla.content.firstElementChild.cloneNode(true);
     for (const nombre of campos) campo(fila, nombre).value = valores[nombre];
+    campo(fila, "productoId").addEventListener("input", () => consultarPrecio(fila));
     fila.addEventListener("input", recalcular);
     fila.querySelector(".quitar").addEventListener("click", () => {
+        clearTimeout(consultasPrecio.get(fila)?.temporizador);
+        consultasPrecio.delete(fila);
         fila.remove();
         recalcular();
     });
     contenedor.append(fila);
+    consultarPrecio(fila);
 }
 
 function valoresLinea(fila) {
     return Object.fromEntries(campos.map((nombre) => [nombre, campo(fila, nombre).valueAsNumber]));
 }
 
+function consultarPrecio(fila) {
+    clearTimeout(consultasPrecio.get(fila)?.temporizador);
+    consultasPrecio.delete(fila);
+    const producto = campo(fila, "productoId");
+    if (!producto.validity.valid) return;
+
+    const idProducto = producto.valueAsNumber;
+    const consulta = { mensaje: "Consultando precio…" };
+    consultasPrecio.set(fila, consulta);
+    consulta.temporizador = setTimeout(async () => {
+        try {
+            consulta.precio = await apiFetch(`/pedidos/productos/${idProducto}/precio`);
+            consulta.mensaje = "";
+        } catch (error) {
+            consulta.mensaje = error.message || "No se pudo consultar el precio.";
+        }
+        if (consultasPrecio.get(fila) === consulta) recalcular();
+    }, 300);
+}
+
 function importeLinea(fila) {
-    const { productoId, cantidad, descuento } = valoresLinea(fila);
-    if (productoId !== productoDePrueba.productoId
+    const precio = consultasPrecio.get(fila)?.precio;
+    const { cantidad, descuento } = valoresLinea(fila);
+    if (!precio || !Number.isSafeInteger(Math.round(precio.precioUnitario * 100))
             || campos.some((nombre) => !campo(fila, nombre).validity.valid)) return null;
 
-    return estimarImporteLinea(productoDePrueba.precioUnitario, cantidad, descuento, productoDePrueba.iva);
+    return estimarImporteLinea(precio.precioUnitario, cantidad, descuento, precio.iva);
 }
 
 function recalcular() {
@@ -54,7 +78,7 @@ function recalcular() {
             etiqueta.textContent = euros.format(Number(importes.base + importes.iva) / 100);
         } else {
             completo = false;
-            etiqueta.textContent = "Sin estimación";
+            etiqueta.textContent = consultasPrecio.get(fila)?.mensaje || "Sin estimación";
         }
     }
     totales.textContent = completo

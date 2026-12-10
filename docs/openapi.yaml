@@ -279,7 +279,7 @@
       "tags":
         - "Pedidos"
       "summary": "Servir pedido."
-      "description": "CONFIRMADO → SERVIDO. Consulta stock y registra una SALIDA por línea en Inventario (I2), con referenciaExterna igual al número PV. Stock insuficiente: 409. No declara SERVIDO hasta completar todas las salidas. La recuperación ante fallo parcial requiere acuerdo con Inventario; no reintentar ciegamente salidas ya aceptadas. Repetir una acción ya realizada devuelve 409. Sin cuerpo de petición."
+      "description": "CONFIRMADO → SERVIDO. Consulta stock y registra una SALIDA por línea en Inventario (I2), con referenciaExterna igual al número PV. Stock insuficiente: 409. No declara SERVIDO hasta completar todas las salidas. Comprueba primero el stock de todas las líneas y, si falta, responde 409 sin enviar ninguna salida. Si una salida falla después de aceptarse otra, el pedido sigue CONFIRMADO y el mensaje indica cuántas líneas salieron; al volver a servir solo se envían las que faltan y, si una quedó sin respuesta, se consulta antes el historial de Inventario por referenciaExterna. CRM o Inventario caído o sin respuesta en 3 s: 503. Propuesta pendiente de acordar con Inventario. Repetir una acción ya realizada devuelve 409. Sin cuerpo de petición."
       "responses":
         "200":
           "description": "Operación correcta."
@@ -310,7 +310,7 @@
       "tags":
         - "Pedidos"
       "summary": "Cancelar pedido."
-      "description": "BORRADOR o CONFIRMADO → CANCELADO. No genera movimientos; no se admite cancelar SERVIDO, FACTURADO ni CANCELADO. Repetir una acción ya realizada devuelve 409. Sin cuerpo de petición."
+      "description": "BORRADOR o CONFIRMADO → CANCELADO. No genera movimientos; no se admite cancelar SERVIDO, FACTURADO ni CANCELADO, ni un CONFIRMADO con salidas ya registradas en Inventario (409). Repetir una acción ya realizada devuelve 409. Sin cuerpo de petición."
       "responses":
         "200":
           "description": "Operación correcta."

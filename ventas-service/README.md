@@ -28,11 +28,37 @@ Para usar las consultas HTTP, define estas variables antes de arrancar la API. E
 
 El formulario consulta a Ventas para estimar el importe con el precio actual. El servidor calcula el total definitivo al guardar. Una referencia inexistente devuelve 404, un cliente que no esté activo o un empleado sin el rol exigido devuelve 409 y un proveedor caído o que tarde más de 3 segundos devuelve 503. La web muestra el mensaje de la API.
 
-La opción REST también aplica a la consulta de cliente al confirmar. Los movimientos de stock y los datos fiscales siguen usando las simulaciones del perfil `local`.
+La opción REST también aplica a la consulta de cliente al confirmar y a las salidas de stock al servir (ver [Servir con Inventario](#sprint-2--servir-con-inventario)). Los datos fiscales siguen usando la simulación del perfil `local`.
 
 Los tests `PedidoIntegracionRestTest` comprueban el alta, la edición, el precio histórico y los errores con servidores HTTP simulados. Para probar con proveedores configurados, selecciona **Sprint 2 · Pedidos por REST** en [Postman](../docs/postman.json) y define `pedidosRest=true` en el entorno. Para el caso de caída, detén RRHH, habilita `rrhhCaido=true` y ejecuta solo esa petición. El esquema de RRHH sigue la respuesta provisional con el campo `rol`.
 
 Se utilizó Codex como apoyo para implementar y comprobar las consultas REST y la estimación del formulario de Pedidos.
+
+## Sprint 2 · Servir con Inventario
+
+Adrián · Grupo 3 · Sprint 2, paquete B.
+
+Con `VENTAS_CATALOGO_REST=true`, confirmar consulta en CRM que el cliente siga `ACTIVO` (I1) y servir registra las salidas en Inventario (I2). Con `false`, las dos usan las simulaciones de la demo aislada. La variable y las URL son las de la tabla anterior.
+
+| Paso | Qué hace Ventas |
+|---|---|
+| Confirmar | Exige al menos una línea y consulta el cliente en CRM. Cliente no activo: 409. CRM caído o sin respuesta en 3 s: 503. El pedido sigue en `BORRADOR`. |
+| Servir | Consulta el stock de todas las líneas (`GET /api/productos/{id}`). Si falta, responde 409 con disponible y solicitado sin enviar ninguna salida. Después envía una SALIDA por línea (`POST /api/movimientos`) con el número `PV` como `referenciaExterna` y solo marca `SERVIDO` cuando Inventario las ha aceptado todas. |
+| Stock insuficiente al enviar | Si Inventario responde 409, Ventas traduce su mensaje («Stock insuficiente del producto 2: disponible 2, solicitado 5.») y el pedido sigue `CONFIRMADO`. |
+| Inventario caído | 503 con el mensaje de Ventas. El pedido sigue `CONFIRMADO`. |
+
+**Fallo a mitad.** La transacción de Ventas no puede deshacer una salida que Inventario ya aceptó. Por eso cada salida se apunta en la tabla `salidas_pedido` (entidad `SalidaPedido`):
+
+- Si una línea falla después de aceptarse otra, el pedido sigue `CONFIRMADO` y el mensaje lo dice: «Ya se registró la salida de 1 de 2 líneas; al volver a servir no se repetirán».
+- Al volver a servir, solo se envían las líneas que faltan.
+- Si una salida se envió y no hubo respuesta (error 5xx o más de 3 s), queda como `INCIERTA`. Antes de repetirla, Ventas consulta `GET /api/movimientos?productoId=&tipo=SALIDA` y busca su referencia `PV`. Si ya está, no la reenvía.
+- Un pedido con salidas ya registradas no se puede cancelar (409): habría que devolver antes el stock con un AJUSTE en Inventario.
+
+Esta estrategia es una propuesta: el cuerpo de `POST /api/movimientos`, los campos del historial y la forma de recuperar un fallo están pendientes de confirmar con Inventario (ver [Sprint2/adrian_sprint2.md](../Sprint2/adrian_sprint2.md)). `SalidasInventarioRest` sigue lo que describe el PDF (págs. 7 y 29).
+
+Los tests `SalidaPedidoServiceTest` (reglas con Inventario simulado) y `PedidoServirRestTest` (por HTTP, con un servidor que hace de CRM, RRHH e Inventario) cubren confirmar, servir con una salida por línea y referencia `PV`, stock insuficiente, caída, transición inválida, fallo tras aceptar una línea y salida sin respuesta que sí llegó. En [Postman](../docs/postman.json), la carpeta **Sprint 2 · Servir con Inventario** se ejecuta con `pedidosRest=true`. La caída se prueba aparte con `inventarioCaido=true` e Inventario detenido. El fallo a mitad se prueba con `falloParcial=true` cuando se acuerde con Inventario cómo provocarlo.
+
+Se utilizó Claude como apoyo para implementar y probar las salidas de stock con Inventario, la recuperación de fallos parciales y las pruebas del paquete B.
 
 ## Cómo probarlo
 

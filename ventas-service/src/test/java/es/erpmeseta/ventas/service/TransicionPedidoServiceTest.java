@@ -3,8 +3,6 @@ package es.erpmeseta.ventas.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -13,8 +11,6 @@ import static org.mockito.Mockito.when;
 
 import es.erpmeseta.ventas.client.CatalogoVentas;
 import es.erpmeseta.ventas.client.CatalogoVentas.Cliente;
-import es.erpmeseta.ventas.client.SalidasInventario;
-import es.erpmeseta.ventas.client.SalidasInventario.Salida;
 import es.erpmeseta.ventas.exception.ErrorVentas;
 import es.erpmeseta.ventas.exception.ErrorVentas.Tipo;
 import es.erpmeseta.ventas.model.EstadoPedidoVenta;
@@ -38,12 +34,12 @@ class TransicionPedidoServiceTest {
 
     @Mock PedidoVentaRepository pedidos;
     @Mock CatalogoVentas catalogo;
-    @Mock SalidasInventario inventario;
+    @Mock SalidaPedidoService salidas;
     TransicionPedidoService servicio;
 
     @BeforeEach
     void preparar() {
-        servicio = new TransicionPedidoService(new CambioEstadoPedido(pedidos), catalogo, inventario);
+        servicio = new TransicionPedidoService(new CambioEstadoPedido(pedidos), catalogo, salidas);
     }
 
     @Test
@@ -95,11 +91,11 @@ class TransicionPedidoServiceTest {
     }
 
     @Test
-    void sirveRegistrandoUnaSalidaPorLineaConElNumeroDelPedido() {
+    void sirveCuandoSeRegistranTodasLasSalidas() {
         PedidoVenta pedido = pedidoEn(EstadoPedidoVenta.CONFIRMADO, 2);
 
         assertThat(servicio.servir(ID).estado()).isEqualTo(EstadoPedidoVenta.SERVIDO);
-        verify(inventario).registrarSalidas("PV-2026-0001", List.of(new Salida(2L, 2)));
+        verify(salidas).registrarPendientes(pedido);
         assertThat(pedido.getEstado()).isEqualTo(EstadoPedidoVenta.SERVIDO);
     }
 
@@ -107,7 +103,7 @@ class TransicionPedidoServiceTest {
     void sinStockDevuelve409YElPedidoSigueConfirmado() {
         PedidoVenta pedido = pedidoEn(EstadoPedidoVenta.CONFIRMADO, 7);
         doThrow(new ErrorVentas(Tipo.CONFLICTO, "Stock insuficiente del producto 2: disponible 6, solicitado 7."))
-                .when(inventario).registrarSalidas(anyString(), anyList());
+                .when(salidas).registrarPendientes(pedido);
 
         assertConflicto(() -> servicio.servir(ID), "Stock insuficiente del producto 2: disponible 6, solicitado 7.");
         assertThat(pedido.getEstado()).isEqualTo(EstadoPedidoVenta.CONFIRMADO);
@@ -119,7 +115,7 @@ class TransicionPedidoServiceTest {
         pedidoEn(EstadoPedidoVenta.BORRADOR, 2);
 
         assertConflicto(() -> servicio.servir(ID), "No se puede servir el pedido PV-2026-0001 en estado BORRADOR.");
-        verifyNoInteractions(inventario);
+        verifyNoInteractions(salidas);
     }
 
     @Test
@@ -129,7 +125,17 @@ class TransicionPedidoServiceTest {
             assertThat(servicio.cancelar(ID).estado()).isEqualTo(EstadoPedidoVenta.CANCELADO);
             assertThat(pedido.getEstado()).isEqualTo(EstadoPedidoVenta.CANCELADO);
         }
-        verifyNoInteractions(inventario);
+        verify(salidas, never()).registrarPendientes(any());
+    }
+
+    @Test
+    void noCancelaSiYaHaySalidasEnInventario() {
+        PedidoVenta pedido = pedidoEn(EstadoPedidoVenta.CONFIRMADO, 2);
+        when(salidas.tieneSalidas(any())).thenReturn(true);
+
+        assertConflicto(() -> servicio.cancelar(ID), "El pedido PV-2026-0001 ya tiene salidas registradas"
+                + " en Inventario. Vuelve a servirlo para completarlo.");
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedidoVenta.CONFIRMADO);
     }
 
     @Test

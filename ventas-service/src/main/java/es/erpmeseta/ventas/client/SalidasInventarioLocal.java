@@ -4,18 +4,18 @@ import es.erpmeseta.ventas.exception.ErrorVentas;
 import es.erpmeseta.ventas.exception.ErrorVentas.Tipo;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Simulación de Inventario para desarrollo y pruebas. El stock vive en memoria:
- * al reiniciar la aplicación vuelve al inicial.
+ * Simulación de Inventario para la demo aislada y las pruebas. Se usa mientras
+ * ventas.catalogo.rest no sea true, igual que CatalogoVentasLocal.
+ * El stock vive en memoria: al reiniciar la aplicación vuelve al inicial.
  */
 @Component
-@Profile("local")
+@ConditionalOnProperty(name = "ventas.catalogo.rest", havingValue = "false", matchIfMissing = true)
 public class SalidasInventarioLocal implements SalidasInventario {
     // productoId 2 = MON-024, stock inicial 6 (datos semilla del PDF, pág. 13).
     private static final Map<Long, Integer> STOCK_INICIAL = Map.of(2L, 6);
@@ -24,32 +24,29 @@ public class SalidasInventarioLocal implements SalidasInventario {
     private final List<Movimiento> movimientos = new ArrayList<>();
 
     @Override
-    public synchronized void registrarSalidas(String referenciaExterna, List<Salida> salidas) {
-        // Primero se comprueba todo y después se descuenta: o salen todas las líneas o ninguna.
-        Map<Long, Long> solicitado = new LinkedHashMap<>();
-        for (Salida salida : salidas) {
-            solicitado.merge(salida.productoId(), (long) salida.cantidad(), Math::addExact);
+    public synchronized int stockDisponible(Long productoId) {
+        Integer disponible = stock.get(productoId);
+        if (disponible == null) {
+            throw new ErrorVentas(Tipo.NO_ENCONTRADO, "Producto " + productoId + " no encontrado en Inventario.");
         }
-        solicitado.forEach((productoId, cantidad) -> {
-            Integer disponible = stock.get(productoId);
-            if (disponible == null) {
-                throw new ErrorVentas(Tipo.NO_ENCONTRADO,
-                        "Producto " + productoId + " no encontrado en Inventario.");
-            }
-            if (disponible < cantidad) {
-                throw new ErrorVentas(Tipo.CONFLICTO, "Stock insuficiente del producto " + productoId
-                        + ": disponible " + disponible + ", solicitado " + cantidad + ".");
-            }
-        });
-        solicitado.forEach((productoId, cantidad) ->
-                stock.computeIfPresent(productoId, (id, disponible) -> disponible - Math.toIntExact(cantidad)));
-        for (Salida salida : salidas) {
-            movimientos.add(new Movimiento(referenciaExterna, salida.productoId(), salida.cantidad()));
-        }
+        return disponible;
     }
 
-    public synchronized int stockDisponible(Long productoId) {
-        return stock.getOrDefault(productoId, 0);
+    @Override
+    public synchronized void registrarSalida(Salida salida) {
+        int disponible = stockDisponible(salida.productoId());
+        if (disponible < salida.cantidad()) {
+            throw new ErrorVentas(Tipo.CONFLICTO, "Stock insuficiente del producto " + salida.productoId()
+                    + ": disponible " + disponible + ", solicitado " + salida.cantidad() + ".");
+        }
+        stock.put(salida.productoId(), disponible - salida.cantidad());
+        movimientos.add(new Movimiento(salida.referenciaExterna(), salida.productoId(), salida.cantidad()));
+    }
+
+    @Override
+    public synchronized int contarSalidas(Salida salida) {
+        Movimiento buscado = new Movimiento(salida.referenciaExterna(), salida.productoId(), salida.cantidad());
+        return (int) movimientos.stream().filter(buscado::equals).count();
     }
 
     public synchronized List<Movimiento> movimientos() {

@@ -185,7 +185,8 @@ class PedidoIntegracionRestTest {
     }
 
     private static String producto(String precio) {
-        return "{\"id\":2,\"nombre\":\"Monitor 24 pulgadas\",\"precioVenta\":" + precio + ",\"iva\":21,\"stockActual\":6}";
+        return "{\"id\":2,\"sku\":\"MON-024\",\"nombre\":\"Monitor 24 pulgadas\",\"precioVenta\":"
+                + precio + ",\"iva\":21,\"stockActual\":6,\"activo\":true}";
     }
 
     private static Respuesta ok(String cuerpo) {

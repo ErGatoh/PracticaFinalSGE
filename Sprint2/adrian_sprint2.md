@@ -8,14 +8,8 @@ En el Sprint 1 los pedidos se confirmaban y servían con un Inventario simulado.
 
 Las pruebas `SalidaPedidoServiceTest` y `PedidoServirRestTest` simulan CRM e Inventario, incluidas las caídas y los fallos a mitad. La [guía de Ventas](../ventas-service/README.md#sprint-2--servir-con-inventario) explica cómo activar las consultas reales y repetir las pruebas.
 
-## Pendiente de acordar con Inventario
+## Acuerdo con Inventario
 
-Los servicios de los otros grupos todavía no están disponibles. Se ha programado según el PDF (págs. 7 y 29) y queda por confirmar con ellos:
+El [PR #24 de Inventario](https://github.com/maanu-7/erp-inventario/pull/24) recoge lo acordado por los grupos 2 y 3. Ventas envía una salida con origen `VENTA`, un motivo, el número del pedido y una referencia fija por línea. Si el primer intento se queda sin respuesta, Ventas consulta el historial por las dos referencias. Inventario devuelve 201 si el reintento registra la salida y 200 si ya estaba registrada, incluso si se agotó el stock.
 
-1. **Cuerpo de `POST /api/movimientos`.** Ventas envía `{"productoId", "tipo": "SALIDA", "cantidad", "referenciaExterna": "PV-…"}`.
-2. **Mensaje del 409.** Ventas extrae «disponible» y «solicitado» de su `message`, como en el ejemplo del PDF. Si no vienen, muestra un mensaje general.
-3. **Historial.** Ventas consulta `GET /api/movimientos?productoId=&tipo=SALIDA` y necesita que cada movimiento traiga `referenciaExterna`, `tipo` y `cantidad` para no repetir una salida sin respuesta.
-4. **Fallo a mitad.** Proponemos esta recuperación (reintentar solo lo que falta). Si Inventario ofrece una operación por lote que registre todas las líneas o ninguna, sería más sencillo y se cambiaría.
-5. **Cómo provocar un fallo a mitad en la demo integrada** (caso `falloParcial` de Postman).
-
-Mientras no se confirmen, las pruebas reales con Inventario quedan pendientes. Todo lo demás se ha probado contra simulaciones que siguen el PDF.
+Con los proveedores simulados, las pruebas comprueban que un producto inactivo muestra su propio mensaje y que una salida recuperada se descuenta una sola vez.

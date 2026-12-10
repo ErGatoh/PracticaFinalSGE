@@ -34,19 +34,24 @@ public class SalidasInventarioLocal implements SalidasInventario {
 
     @Override
     public synchronized void registrarSalida(Salida salida) {
+        if (salidaRegistrada(salida)) {
+            return;
+        }
         int disponible = stockDisponible(salida.productoId());
         if (disponible < salida.cantidad()) {
             throw new ErrorVentas(Tipo.CONFLICTO, "Stock insuficiente del producto " + salida.productoId()
                     + ": disponible " + disponible + ", solicitado " + salida.cantidad() + ".");
         }
         stock.put(salida.productoId(), disponible - salida.cantidad());
-        movimientos.add(new Movimiento(salida.referenciaExterna(), salida.productoId(), salida.cantidad()));
+        movimientos.add(new Movimiento(salida.referenciaExterna(), salida.referenciaLinea(),
+                salida.productoId(), salida.cantidad()));
     }
 
     @Override
-    public synchronized int contarSalidas(Salida salida) {
-        Movimiento buscado = new Movimiento(salida.referenciaExterna(), salida.productoId(), salida.cantidad());
-        return (int) movimientos.stream().filter(buscado::equals).count();
+    public synchronized boolean salidaRegistrada(Salida salida) {
+        return movimientos.stream().anyMatch(movimiento ->
+                movimiento.referenciaExterna().equals(salida.referenciaExterna())
+                        && movimiento.referenciaLinea().equals(salida.referenciaLinea()));
     }
 
     public synchronized List<Movimiento> movimientos() {
@@ -61,5 +66,5 @@ public class SalidasInventarioLocal implements SalidasInventario {
     }
 
     /** SALIDA registrada en la simulación, con el número del pedido como referencia externa. */
-    public record Movimiento(String referenciaExterna, Long productoId, int cantidad) {}
+    public record Movimiento(String referenciaExterna, String referenciaLinea, Long productoId, int cantidad) {}
 }

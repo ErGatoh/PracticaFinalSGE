@@ -279,7 +279,7 @@
       "tags":
         - "Pedidos"
       "summary": "Servir pedido."
-      "description": "CONFIRMADO → SERVIDO. Consulta stock y registra una SALIDA por línea en Inventario (I2), con referenciaExterna igual al número PV. Stock insuficiente: 409. No declara SERVIDO hasta completar todas las salidas. Comprueba primero el stock de todas las líneas y, si falta, responde 409 sin enviar ninguna salida. Si una salida falla después de aceptarse otra, el pedido sigue CONFIRMADO y el mensaje indica cuántas líneas salieron; al volver a servir solo se envían las que faltan y, si una quedó sin respuesta, se consulta antes el historial de Inventario por referenciaExterna. CRM o Inventario caído o sin respuesta en 3 s: 503. Propuesta pendiente de acordar con Inventario. Repetir una acción ya realizada devuelve 409. Sin cuerpo de petición."
+      "description": "CONFIRMADO → SERVIDO. Registra una SALIDA por línea en Inventario (I2), con origen VENTA, motivo, el número PV como referenciaExterna y una referenciaLinea estable. Antes de enviar líneas nuevas comprueba el stock conjunto. Stock insuficiente o producto inactivo devuelve 409. Si una línea quedó sin respuesta, consulta el historial por ambas referencias y reenvía con la misma pareja cuando no aparece. Inventario responde 201 si la registra o 200 si ya existía. Mientras falte alguna salida el pedido queda CONFIRMADO. Inventario caído o sin respuesta en 3 s devuelve 503. Repetir la acción sobre un pedido ya SERVIDO devuelve 409. Sin cuerpo de petición."
       "responses":
         "200":
           "description": "Operación correcta."

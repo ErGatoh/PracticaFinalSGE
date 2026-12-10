@@ -37,17 +37,22 @@ public class SalidaPedido {
     private Long productoId;
     @Column(nullable = false)
     private int cantidad;
+    // Los registros anteriores al acuerdo I2 pueden no tener referencia de línea.
+    @Column(name = "referencia_linea", length = 30)
+    private String referenciaLinea;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private Estado estado;
 
     protected SalidaPedido() {}
 
-    public SalidaPedido(Long pedidoId, Long lineaId, Long productoId, int cantidad, Estado estado) {
+    public SalidaPedido(Long pedidoId, Long lineaId, Long productoId, int cantidad,
+                       String referenciaLinea, Estado estado) {
         this.pedidoId = pedidoId;
         this.lineaId = lineaId;
         this.productoId = productoId;
         this.cantidad = cantidad;
+        this.referenciaLinea = referenciaLinea;
         this.estado = estado;
     }
 
@@ -60,5 +65,6 @@ public class SalidaPedido {
     public Long getLineaId() { return lineaId; }
     public Long getProductoId() { return productoId; }
     public int getCantidad() { return cantidad; }
+    public String getReferenciaLinea() { return referenciaLinea; }
     public Estado getEstado() { return estado; }
 }

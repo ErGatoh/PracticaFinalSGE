@@ -39,20 +39,21 @@ public class SalidaPedidoService {
         registros.findByPedidoId(pedido.getId()).forEach(registro -> porLinea.put(registro.getLineaId(), registro));
         List<LineaPedidoVenta> lineas = pedido.getLineas();
 
-        resolverInciertas(pedido, lineas, porLinea);
-        List<LineaPedidoVenta> pendientes = lineas.stream()
-                .filter(linea -> !aceptada(porLinea.get(linea.getId())))
-                .toList();
         try {
+            resolverInciertas(pedido, lineas, porLinea);
+            List<LineaPedidoVenta> pendientes = lineas.stream()
+                    .filter(linea -> !aceptada(porLinea.get(linea.getId())))
+                    .toList();
             comprobarStock(pendientes);
             for (LineaPedidoVenta linea : pendientes) {
+                Salida salida = salidaDe(pedido, linea, referenciaNueva(pedido, linea));
                 try {
-                    inventario.registrarSalida(salidaDe(pedido, linea));
+                    inventario.registrarSalida(salida);
                 } catch (SalidaIncierta error) {
-                    apuntar(porLinea, pedido, linea, Estado.INCIERTA);
+                    apuntar(porLinea, pedido, linea, salida.referenciaLinea(), Estado.INCIERTA);
                     throw error;
                 }
-                apuntar(porLinea, pedido, linea, Estado.ACEPTADA);
+                apuntar(porLinea, pedido, linea, salida.referenciaLinea(), Estado.ACEPTADA);
             }
         } catch (ErrorVentas error) {
             throw conProgreso(error, porLinea, lineas.size());
@@ -65,8 +66,8 @@ public class SalidaPedidoService {
     }
 
     /**
-     * Una salida INCIERTA se envió sin respuesta. Antes de repetirla se pregunta a Inventario:
-     * si tiene más salidas iguales (referencia, producto y cantidad) que las ya aceptadas, esta también llegó.
+     * Consulta la línea exacta antes de reenviar una salida incierta con las mismas referencias.
+     * El POST acordado permite resolverla aunque, tras la primera petición, el stock ya sea cero.
      */
     private void resolverInciertas(PedidoVenta pedido, List<LineaPedidoVenta> lineas, Map<Long, SalidaPedido> porLinea) {
         for (LineaPedidoVenta linea : lineas) {
@@ -74,13 +75,15 @@ public class SalidaPedidoService {
             if (registro == null || registro.getEstado() != Estado.INCIERTA) {
                 continue;
             }
-            long yaAceptadas = porLinea.values().stream()
-                    .filter(otro -> aceptada(otro) && otro.getProductoId().equals(linea.getProductoId())
-                            && otro.getCantidad() == linea.getCantidad())
-                    .count();
-            if (inventario.contarSalidas(salidaDe(pedido, linea)) > yaAceptadas) {
-                registro.marcar(Estado.ACEPTADA);
+            if (registro.getReferenciaLinea() == null) {
+                throw new ErrorVentas(Tipo.CONFLICTO,
+                        "Hay una salida anterior sin referencia de línea. Comprueba el movimiento en Inventario antes de reintentar.");
             }
+            Salida salida = salidaDe(pedido, linea, registro.getReferenciaLinea());
+            if (!inventario.salidaRegistrada(salida)) {
+                inventario.registrarSalida(salida);
+            }
+            registro.marcar(Estado.ACEPTADA);
         }
     }
 
@@ -97,11 +100,12 @@ public class SalidaPedidoService {
         });
     }
 
-    private void apuntar(Map<Long, SalidaPedido> porLinea, PedidoVenta pedido, LineaPedidoVenta linea, Estado estado) {
+    private void apuntar(Map<Long, SalidaPedido> porLinea, PedidoVenta pedido, LineaPedidoVenta linea,
+                         String referenciaLinea, Estado estado) {
         SalidaPedido registro = porLinea.get(linea.getId());
         if (registro == null) {
             registro = registros.save(new SalidaPedido(pedido.getId(), linea.getId(), linea.getProductoId(),
-                    linea.getCantidad(), estado));
+                    linea.getCantidad(), referenciaLinea, estado));
             porLinea.put(linea.getId(), registro);
         } else {
             registro.marcar(estado);
@@ -121,7 +125,12 @@ public class SalidaPedidoService {
         return registro != null && registro.getEstado() == Estado.ACEPTADA;
     }
 
-    private static Salida salidaDe(PedidoVenta pedido, LineaPedidoVenta linea) {
-        return new Salida(pedido.getNumero(), linea.getProductoId(), linea.getCantidad());
+    private static String referenciaNueva(PedidoVenta pedido, LineaPedidoVenta linea) {
+        String referencia = pedido.getNumero() + "-" + linea.getId();
+        return referencia.length() <= 30 ? referencia : "linea-" + linea.getId();
+    }
+
+    private static Salida salidaDe(PedidoVenta pedido, LineaPedidoVenta linea, String referenciaLinea) {
+        return new Salida(pedido.getNumero(), referenciaLinea, linea.getProductoId(), linea.getCantidad());
     }
 }

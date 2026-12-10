@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import es.erpmeseta.ventas.client.SalidasInventarioLocal;
-import es.erpmeseta.ventas.client.SalidasInventarioLocal.Movimiento;
 import es.erpmeseta.ventas.model.EstadoPedidoVenta;
 import es.erpmeseta.ventas.model.PedidoVenta;
 import es.erpmeseta.ventas.service.PedidoFacturacionService;
@@ -65,7 +64,12 @@ class PedidoTransicionApiTest {
 
         api.perform(get("/api/pedidos/{id}", id)).andExpect(jsonPath("$.estado").value("SERVIDO"));
         assertThat(inventario.stockDisponible(2L)).isEqualTo(4);
-        assertThat(inventario.movimientos()).containsExactly(new Movimiento(numero, 2L, 2));
+        assertThat(inventario.movimientos()).singleElement().satisfies(movimiento -> {
+            assertThat(movimiento.referenciaExterna()).isEqualTo(numero);
+            assertThat(movimiento.referenciaLinea()).startsWith(numero + "-");
+            assertThat(movimiento.productoId()).isEqualTo(2L);
+            assertThat(movimiento.cantidad()).isEqualTo(2);
+        });
 
         // Facturación (paquete C) usa PedidoFacturacionService: emite y deja el pedido FACTURADO.
         api.perform(post("/api/facturas").contentType(MediaType.APPLICATION_JSON)

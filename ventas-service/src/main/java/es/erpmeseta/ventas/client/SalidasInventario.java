@@ -16,10 +16,9 @@ public interface SalidasInventario {
     void registrarSalida(Salida salida);
 
     /**
-     * Cuántas SALIDAS de ese producto, cantidad y referencia tiene ya Inventario
-     * (GET /api/movimientos?productoId=&tipo=SALIDA). Sirve para resolver una salida incierta.
+     * Comprueba en el historial si Inventario ya registró esta línea.
      */
-    int contarSalidas(Salida salida);
+    boolean salidaRegistrada(Salida salida);
 
-    record Salida(String referenciaExterna, Long productoId, int cantidad) {}
+    record Salida(String referenciaExterna, String referenciaLinea, Long productoId, int cantidad) {}
 }

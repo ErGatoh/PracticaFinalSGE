@@ -8,7 +8,6 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,8 +37,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class SalidaPedidoServiceTest {
     private static final String PV = "PV-2026-0001";
-    private static final Salida MONITORES = new Salida(PV, 2L, 2);
-    private static final Salida TECLADO = new Salida(PV, 5L, 1);
+    private static final Salida MONITORES = new Salida(PV, PV + "-1", 2L, 2);
+    private static final Salida TECLADO = new Salida(PV, PV + "-2", 5L, 1);
 
     @Mock SalidasInventario inventario;
     @Mock SalidaPedidoRepository registros;
@@ -119,8 +118,7 @@ class SalidaPedidoServiceTest {
         PedidoVenta pedido = pedido(linea(1L, 2L, 2), linea(2L, 5L, 1));
         SalidaPedido incierta = registro(2L, 5L, 1, Estado.INCIERTA);
         conRegistros(pedido, registro(1L, 2L, 2, Estado.ACEPTADA), incierta);
-        when(inventario.contarSalidas(TECLADO)).thenReturn(0);
-        stock(5L, 10);
+        when(inventario.salidaRegistrada(TECLADO)).thenReturn(false);
 
         servicio.registrarPendientes(pedido);
 
@@ -134,7 +132,7 @@ class SalidaPedidoServiceTest {
         PedidoVenta pedido = pedido(linea(1L, 2L, 2), linea(2L, 5L, 1));
         SalidaPedido incierta = registro(2L, 5L, 1, Estado.INCIERTA);
         conRegistros(pedido, registro(1L, 2L, 2, Estado.ACEPTADA), incierta);
-        when(inventario.contarSalidas(TECLADO)).thenReturn(1);
+        when(inventario.salidaRegistrada(TECLADO)).thenReturn(true);
 
         servicio.registrarPendientes(pedido);
 
@@ -147,13 +145,25 @@ class SalidaPedidoServiceTest {
         PedidoVenta pedido = pedido(linea(1L, 2L, 2), linea(2L, 2L, 2));
         SalidaPedido incierta = registro(2L, 2L, 2, Estado.INCIERTA);
         conRegistros(pedido, registro(1L, 2L, 2, Estado.ACEPTADA), incierta);
-        when(inventario.contarSalidas(MONITORES)).thenReturn(1); // solo la de la primera línea
-        stock(2L, 6);
+        Salida segundaLinea = new Salida(PV, PV + "-2", 2L, 2);
+        when(inventario.salidaRegistrada(segundaLinea)).thenReturn(false);
 
         servicio.registrarPendientes(pedido);
 
-        verify(inventario, times(1)).registrarSalida(MONITORES);
+        verify(inventario, never()).registrarSalida(MONITORES);
+        verify(inventario).registrarSalida(segundaLinea);
         assertThat(incierta.getEstado()).isEqualTo(Estado.ACEPTADA);
+    }
+
+    @Test
+    void noReenviaUnaSalidaAnteriorAlAcuerdoSinReferenciaDeLinea() {
+        PedidoVenta pedido = pedido(linea(1L, 2L, 2));
+        SalidaPedido anterior = new SalidaPedido(7L, 1L, 2L, 2, null, Estado.INCIERTA);
+        conRegistros(pedido, anterior);
+
+        assertError(() -> servicio.registrarPendientes(pedido), Tipo.CONFLICTO,
+                "Hay una salida anterior sin referencia de línea. Comprueba el movimiento en Inventario antes de reintentar.");
+        verify(inventario, never()).registrarSalida(any());
     }
 
     @Test
@@ -182,7 +192,7 @@ class SalidaPedidoServiceTest {
     }
 
     private static SalidaPedido registro(Long lineaId, Long productoId, int cantidad, Estado estado) {
-        return new SalidaPedido(7L, lineaId, productoId, cantidad, estado);
+        return new SalidaPedido(7L, lineaId, productoId, cantidad, PV + "-" + lineaId, estado);
     }
 
     private static LineaPedidoVenta linea(Long id, Long productoId, int cantidad) {

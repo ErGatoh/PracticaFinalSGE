@@ -21,7 +21,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Salidas de stock en inventario-service (I2). Mismo interruptor y tiempos que CatalogoVentasRest.
- * Rutas y campos según el PDF (págs. 7 y 29); pendientes de confirmar con el OpenAPI de Inventario.
+ * Usa las referencias por pedido y línea acordadas en I2.
  */
 @Component
 @ConditionalOnProperty(name = "ventas.catalogo.rest", havingValue = "true")
@@ -59,10 +59,14 @@ class SalidasInventarioRest implements SalidasInventario {
     @Override
     public void registrarSalida(Salida salida) {
         try {
-            inventario.post().uri("/api/movimientos").contentType(MediaType.APPLICATION_JSON)
-                    .body(new MovimientoEntrada(salida.productoId(), "SALIDA", salida.cantidad(),
-                            salida.referenciaExterna()))
-                    .retrieve().toBodilessEntity();
+            var respuesta = inventario.post().uri("/api/movimientos").contentType(MediaType.APPLICATION_JSON)
+                    .body(new MovimientoEntrada(salida.productoId(), "SALIDA", "VENTA", salida.cantidad(),
+                            "Pedido de venta servido", salida.referenciaExterna(), salida.referenciaLinea()))
+                    .retrieve().toEntity(MovimientoInventario.class);
+            int estado = respuesta.getStatusCode().value();
+            if ((estado != 200 && estado != 201) || !coincide(respuesta.getBody(), salida)) {
+                throw salidaNoConfirmada(salida);
+            }
         } catch (HttpClientErrorException.Conflict error) {
             throw new ErrorVentas(Tipo.CONFLICTO, traducirConflicto(salida, mensajeDe(error)));
         } catch (HttpClientErrorException.NotFound error) {
@@ -73,41 +77,50 @@ class SalidasInventarioRest implements SalidasInventario {
                     "Inventario rechazó la salida del producto " + salida.productoId() + ".");
         } catch (RestClientException error) {
             // Error 5xx, tiempo agotado o conexión cortada: pudo registrarla o no.
-            throw new SalidaIncierta("Inventario no confirmó la salida del producto " + salida.productoId()
-                    + ". Inténtalo más tarde.");
+            throw salidaNoConfirmada(salida);
         }
     }
 
     @Override
-    public int contarSalidas(Salida salida) {
+    public boolean salidaRegistrada(Salida salida) {
         List<MovimientoInventario> movimientos;
         try {
             movimientos = inventario.get()
                     .uri(uri -> uri.path("/api/movimientos").queryParam("productoId", salida.productoId())
-                            .queryParam("tipo", "SALIDA").build())
+                            .queryParam("tipo", "SALIDA")
+                            .queryParam("referenciaExterna", salida.referenciaExterna())
+                            .queryParam("referenciaLinea", salida.referenciaLinea()).build())
                     .retrieve().body(new ParameterizedTypeReference<List<MovimientoInventario>>() {});
         } catch (RestClientException error) {
             throw noDisponible();
         }
         if (movimientos == null) {
-            return 0;
+            throw noDisponible();
         }
-        return (int) movimientos.stream()
-                .filter(m -> salida.referenciaExterna().equals(m.referenciaExterna()))
-                .filter(m -> m.tipo() == null || "SALIDA".equals(m.tipo()))
-                .filter(m -> m.cantidad() != null && m.cantidad() == salida.cantidad())
-                .count();
+        return movimientos.stream().anyMatch(movimiento -> coincide(movimiento, salida));
+    }
+
+    private static boolean coincide(MovimientoInventario movimiento, Salida salida) {
+        return movimiento != null && salida.referenciaExterna().equals(movimiento.referenciaExterna())
+                && salida.referenciaLinea().equals(movimiento.referenciaLinea())
+                && salida.productoId().equals(movimiento.productoId())
+                && "SALIDA".equals(movimiento.tipo()) && "VENTA".equals(movimiento.origen())
+                && movimiento.cantidad() != null && movimiento.cantidad() == salida.cantidad();
     }
 
     /** Traduce el 409 de Inventario a un mensaje de Ventas, con disponible y solicitado si los indica. */
     static String traducirConflicto(Salida salida, String mensajeInventario) {
-        Matcher disponible = DISPONIBLE.matcher(mensajeInventario == null ? "" : mensajeInventario);
-        Matcher solicitado = SOLICITADO.matcher(mensajeInventario == null ? "" : mensajeInventario);
+        String mensaje = mensajeInventario == null ? "" : mensajeInventario;
+        if (mensaje.toLowerCase(java.util.Locale.ROOT).contains("inactivo")) {
+            return "El producto " + salida.productoId() + " está inactivo y no admite movimientos.";
+        }
+        Matcher disponible = DISPONIBLE.matcher(mensaje);
+        Matcher solicitado = SOLICITADO.matcher(mensaje);
         if (disponible.find() && solicitado.find()) {
             return "Stock insuficiente del producto " + salida.productoId() + ": disponible " + disponible.group(1)
                     + ", solicitado " + solicitado.group(1) + ".";
         }
-        return "Inventario no tiene stock suficiente del producto " + salida.productoId() + ".";
+        return "Inventario rechazó la salida del producto " + salida.productoId() + ".";
     }
 
     private static String mensajeDe(RestClientResponseException error) {
@@ -127,14 +140,21 @@ class SalidasInventarioRest implements SalidasInventario {
         return new ErrorVentas(Tipo.DEPENDENCIA_NO_DISPONIBLE, "No se pudo consultar Inventario. Inténtalo más tarde.");
     }
 
+    private static SalidaIncierta salidaNoConfirmada(Salida salida) {
+        return new SalidaIncierta("Inventario no confirmó la salida del producto " + salida.productoId()
+                + ". Inténtalo más tarde.");
+    }
+
     // Cuerpo de POST /api/movimientos (I2).
-    record MovimientoEntrada(Long productoId, String tipo, int cantidad, String referenciaExterna) {}
+    record MovimientoEntrada(Long productoId, String tipo, String origen, int cantidad, String motivo,
+                             String referenciaExterna, String referenciaLinea) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record ProductoInventario(Integer stockActual) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private record MovimientoInventario(String referenciaExterna, String tipo, Integer cantidad) {}
+    private record MovimientoInventario(Long productoId, String tipo, String origen, Integer cantidad,
+                                        String referenciaExterna, String referenciaLinea) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record ErrorInventario(String message) {}

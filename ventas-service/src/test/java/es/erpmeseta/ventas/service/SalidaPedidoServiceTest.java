@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -85,6 +86,7 @@ class SalidaPedidoServiceTest {
         sinRegistrosPrevios(pedido);
         stock(2L, 6);
         stock(5L, 10);
+        doNothing().when(inventario).registrarSalida(MONITORES);
         doThrow(new ErrorVentas(Tipo.CONFLICTO, "Stock insuficiente del producto 5: disponible 0, solicitado 1."))
                 .when(inventario).registrarSalida(TECLADO);
 
@@ -100,6 +102,7 @@ class SalidaPedidoServiceTest {
         sinRegistrosPrevios(pedido);
         stock(2L, 6);
         stock(5L, 10);
+        doNothing().when(inventario).registrarSalida(MONITORES);
         doThrow(new SalidaIncierta("Inventario no confirmó la salida del producto 5. Inténtalo más tarde."))
                 .when(inventario).registrarSalida(TECLADO);
 

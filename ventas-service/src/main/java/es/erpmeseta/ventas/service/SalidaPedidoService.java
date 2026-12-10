@@ -86,8 +86,8 @@ public class SalidaPedidoService {
 
     /** Comprueba todo el stock antes de enviar nada, sumando las líneas del mismo producto. */
     private void comprobarStock(List<LineaPedidoVenta> pendientes) {
-        Map<Long, Integer> solicitado = new LinkedHashMap<>();
-        pendientes.forEach(linea -> solicitado.merge(linea.getProductoId(), linea.getCantidad(), Integer::sum));
+        Map<Long, Long> solicitado = new LinkedHashMap<>();
+        pendientes.forEach(linea -> solicitado.merge(linea.getProductoId(), (long) linea.getCantidad(), Long::sum));
         solicitado.forEach((productoId, cantidad) -> {
             int disponible = inventario.stockDisponible(productoId);
             if (disponible < cantidad) {

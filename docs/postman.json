@@ -12,6 +12,10 @@
     {
       "key": "inventarioUrl",
       "value": "http://localhost:8082"
+    },
+    {
+      "key": "crmUrl",
+      "value": "http://localhost:8081"
     }
   ],
   "item": [
@@ -1642,6 +1646,266 @@
                 "exec": [
                   "pm.test(\"CSV descargable\", function () { pm.response.to.have.status(200); pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"facturas.csv\"); });",
                   "pm.test(\"Incluye la factura del día con saldo cero\", function () { pm.expect(pm.response.text()).to.match(/;COBRADA;200\\.00;42\\.00;242\\.00;242\\.00;0\\.00/); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sprint 2 · Facturar con CRM",
+      "description": "Paquete C. Activa pedidosRest=true en el entorno para ejecutar esta carpeta con CRM, RRHH e Inventario reales (crmUrl apunta a CRM). La factura copia el NIF y la razón social de CRM (I1) y el historial por cliente es el que consulta la ficha 360 (I6). El caso de caída se ejecuta por separado: crea y sirve antes su pedido, detén CRM, activa crmCaido=true y ejecuta solo 'Mostrar que CRM no está disponible'.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get('pedidosRest') !== 'true') pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Crear pedido para facturar con CRM",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": { "mode": "raw", "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 1, \"descuento\": 0}]}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('facturaCrmPedidoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido a facturar",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/pedidos/{{facturaCrmPedidoId}}/confirmar" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Servir el pedido a facturar",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/pedidos/{{facturaCrmPedidoId}}/servir" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer los datos fiscales en CRM",
+          "request": { "method": "GET", "header": [], "url": "{{crmUrl}}/api/clientes/3" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('crmNif', pm.response.json().nif); pm.collectionVariables.set('crmRazonSocial', pm.response.json().razonSocial); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Facturar con NIF y razón social de CRM",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{facturaCrmPedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const factura = pm.response.json();",
+                  "pm.test('Copia el NIF y la razón social de CRM', () => { pm.expect(factura.nifCliente).to.eql(pm.collectionVariables.get('crmNif')); pm.expect(factura.razonSocialCliente).to.eql(pm.collectionVariables.get('crmRazonSocial')); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('facturaCrmId', factura.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar facturar un pedido FACTURADO",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{facturaCrmPedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test('El mensaje indica: FACTURADO', () => pm.expect(pm.response.json().message).to.include('FACTURADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar facturas de la ficha 360",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/facturas?clienteId=3" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const facturas = pm.response.json();",
+                  "pm.test('Solo facturas del cliente 3', () => facturas.forEach(f => pm.expect(f.clienteId).to.eql(3)));",
+                  "pm.test('Incluye la factura con sus datos fiscales', () => { const f = facturas.find(x => x.id === Number(pm.collectionVariables.get('facturaCrmId'))); pm.expect(f).to.be.an('object'); pm.expect(f.nifCliente).to.eql(pm.collectionVariables.get('crmNif')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver el pedido facturado en la ficha 360",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/pedidos?clienteId=3&estado=FACTURADO" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Incluye el pedido facturado', () => pm.expect(pm.response.json().map(p => p.id)).to.include(Number(pm.collectionVariables.get('facturaCrmPedidoId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido para la caída de CRM",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": { "mode": "raw", "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 1, \"descuento\": 0}]}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('crmCaidoPedidoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido para la caída de CRM",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/pedidos/{{crmCaidoPedidoId}}/confirmar" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Servir el pedido para la caída de CRM",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/pedidos/{{crmCaidoPedidoId}}/servir" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Mostrar que CRM no está disponible",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{crmCaidoPedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('crmCaido') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "pm.test('El mensaje nombra a CRM', () => pm.expect(pm.response.json().message).to.include('CRM'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El pedido sigue servido sin factura",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/pedidos/{{crmCaidoPedidoId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Facturar cuando CRM responde",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{crmCaidoPedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('crmCaido') === 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test('Estado EMITIDA', () => pm.expect(pm.response.json().estado).to.eql('EMITIDA'));"
                 ]
               }
             }

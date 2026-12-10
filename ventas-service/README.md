@@ -28,7 +28,7 @@ Para usar las consultas HTTP, define estas variables antes de arrancar la API. E
 
 El formulario consulta a Ventas para estimar el importe con el precio actual. El servidor calcula el total definitivo al guardar. Una referencia inexistente devuelve 404, un cliente que no esté activo o un empleado sin el rol exigido devuelve 409 y un proveedor caído o que tarde más de 3 segundos devuelve 503. La web muestra el mensaje de la API.
 
-La opción REST también aplica a la consulta de cliente al confirmar y a las salidas de stock al servir (ver [Servir con Inventario](#sprint-2--servir-con-inventario)). Los datos fiscales siguen usando la simulación del perfil `local`.
+La opción REST también aplica a la consulta de cliente al confirmar y a las salidas de stock al servir (ver [Servir con Inventario](#sprint-2--servir-con-inventario)) y a los datos fiscales de la factura (ver [Facturar con CRM](#sprint-2--facturar-con-crm)).
 
 Los tests `PedidoIntegracionRestTest` comprueban el alta, la edición, el precio histórico y los errores con servidores HTTP simulados. Para probar con proveedores configurados, selecciona **Sprint 2 · Pedidos por REST** en [Postman](../docs/postman.json) y define `pedidosRest=true` en el entorno. Para el caso de caída, detén RRHH, habilita `rrhhCaido=true` y ejecuta solo esa petición. El esquema de RRHH sigue la respuesta provisional con el campo `rol`.
 
@@ -59,6 +59,28 @@ Esta estrategia es una propuesta: el cuerpo de `POST /api/movimientos`, los camp
 Los tests `SalidaPedidoServiceTest` (reglas con Inventario simulado) y `PedidoServirRestTest` (por HTTP, con un servidor que hace de CRM, RRHH e Inventario) cubren confirmar, servir con una salida por línea y referencia `PV`, stock insuficiente, caída, transición inválida, fallo tras aceptar una línea y salida sin respuesta que sí llegó. En [Postman](../docs/postman.json), la carpeta **Sprint 2 · Servir con Inventario** se ejecuta con `pedidosRest=true`. La caída se prueba aparte con `inventarioCaido=true` e Inventario detenido. El fallo a mitad se prueba con `falloParcial=true` cuando se acuerde con Inventario cómo provocarlo.
 
 Se utilizó Claude como apoyo para implementar y probar las salidas de stock con Inventario, la recuperación de fallos parciales y las pruebas del paquete B.
+
+## Sprint 2 · Facturar con CRM
+
+Manuel · Grupo 3 · Sprint 2, paquete C.
+
+Con `VENTAS_CATALOGO_REST=true`, emitir una factura lee el NIF y la razón social en CRM (I1, `GET /api/clientes/{id}`) con el mismo cliente REST que usan los pedidos (`CatalogoVentasRest`). Con `false`, los da `DatosFiscalesLocal`.
+
+| Caso | Qué hace Ventas |
+|---|---|
+| CRM responde | La factura guarda el NIF y la razón social. Si CRM los cambia después, la factura conserva los de la emisión. |
+| Cliente inexistente en CRM | 404. El pedido sigue `SERVIDO`. |
+| CRM caído, sin respuesta en 3 s o sin NIF o razón social | 503. No se crea la factura, no se gasta número y el pedido sigue `SERVIDO`. |
+
+Emitir sigue siendo una sola transacción local: `PedidoFacturacionService` (paquete B) exige el pedido `SERVIDO` y lo bloquea, se consulta CRM antes de reservar el número `F` y, al final, el pedido pasa a `FACTURADO`. Si algo falla, se deshace todo.
+
+La ficha 360 de CRM (I6) usa `GET /api/facturas?clienteId=` y `GET /api/pedidos?clienteId=`, que devuelven solo los documentos de ese cliente.
+
+`FacturaIntegracionRestTest` lo comprueba con un CRM simulado por HTTP: datos copiados y conservados, CRM con error 500 o más de 3 s sin emisión a medias ni hueco en la numeración, respuesta sin NIF, cliente inexistente e historial por cliente. En [Postman](../docs/postman.json), la carpeta **Sprint 2 · Facturar con CRM** se ejecuta con `pedidosRest=true` y `crmUrl` apuntando a CRM. La caída se prueba aparte con `crmCaido=true` y CRM detenido.
+
+**Pendiente con CRM.** Sus servicios aún no están disponibles. Se ha programado con los campos del PDF (`nif`, `razonSocial`, `estado`) y queda por comprobar con su contrato y con su ficha 360 real.
+
+Se utilizó Claude (Claude Code) como apoyo para conectar la facturación con CRM y preparar sus pruebas y casos de Postman.
 
 ## Cómo probarlo
 
@@ -106,7 +128,7 @@ Manuel · Grupo 3 · Sprint 1, paquete C.
 
 - `NumeracionVenta.siguienteFactura(anio)` usa la misma tabla de contadores que los pedidos, con el tipo `F`.
 - `VENCIDA` no se guarda: se calcula al consultar, desde el día siguiente al vencimiento (emisión + 30 días) y si queda importe pendiente.
-- `DatosFiscalesLocal` simula el NIF y la razón social de CRM (I1).
+- `DatosFiscalesLocal` simula el NIF y la razón social de CRM (I1) en la demo aislada.
 - Las pantallas son `facturas.html` (listado y emisión) y `factura-detalle.html?id=` (impresión, cobro y anulación).
 
 **Integrado con el paquete B.** `FacturaService` usa `PedidoFacturacionService`: obtiene el pedido `SERVIDO` y lo marca `FACTURADO` en la misma transacción que crea la factura. Para preparar un pedido `SERVIDO`, confírmalo y sírvelo con las peticiones de [Estados del pedido](#estados-del-pedido).

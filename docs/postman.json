@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ERP Meseta · Ventas",
-    "description": "Ejecuta los casos de Sprint 1 en una base de desarrollo con el catálogo local. Para probar Sprint 2 por REST, ejecuta por separado la carpeta Sprint 2 · Pedidos por REST.",
+    "description": "Colección del módulo de Ventas: pedidos, facturas, cobros, exportación CSV, integraciones REST y estadísticas del Sprint 2. Usa una base de desarrollo.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -1906,6 +1906,116 @@
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
                   "pm.test('Estado EMITIDA', () => pm.expect(pm.response.json().estado).to.eql('EMITIDA'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+,
+    {
+      "name": "Sprint 2 · Estadísticas e I9",
+      "description": "Cuadro de mando de Ventas e integración I9. Los importes de I9 se envían con IVA incluido según la propuesta actual del OpenAPI; RRHH debe ratificar la base de comisión.",
+      "item": [
+        {
+          "name": "Consultar cuadro de mando de Ventas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estadisticas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const datos = pm.response.json();",
+                  "pm.test(\"Formato común de estadísticas\", function () {",
+                  "  pm.expect(datos.modulo).to.eql(\"ventas\");",
+                  "  pm.expect(datos.generadoEn).to.be.a(\"string\");",
+                  "  pm.expect(datos.kpis.map((kpi) => kpi.clave)).to.include.members([\"facturadoMes\", \"pedidosPendientes\", \"ticketMedio\"]);",
+                  "  pm.expect(datos.series.map((serie) => serie.nombre)).to.include.members([\"ventasPorMes\", \"topProductos\"]);",
+                  "  pm.expect(datos.series.find((serie) => serie.nombre === \"ventasPorMes\").puntos).to.have.lengthOf(12);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar ventas mensuales por comercial (I9)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estadisticas/ventas-por-comercial?mes={{mesI9}}&anio={{anioI9}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const partes = new Intl.DateTimeFormat(\"en\", { timeZone: \"Europe/Madrid\", year: \"numeric\", month: \"2-digit\" }).formatToParts(new Date());",
+                  "pm.variables.set(\"mesI9\", partes.find((parte) => parte.type === \"month\").value);",
+                  "pm.variables.set(\"anioI9\", partes.find((parte) => parte.type === \"year\").value);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Respuesta I9 en array\", function () {",
+                  "  pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "  pm.response.json().forEach((venta) => {",
+                  "    pm.expect(venta.comercialId).to.be.a(\"number\").and.above(0);",
+                  "    pm.expect(venta.totalFacturado).to.be.a(\"number\").and.at.least(0);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar mes fuera de rango en I9",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estadisticas/ventas-por-comercial?mes=13&anio=2026"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error con formato común\", function () {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.path).to.eql(\"/api/estadisticas/ventas-por-comercial\");",
+                  "});"
                 ]
               }
             }

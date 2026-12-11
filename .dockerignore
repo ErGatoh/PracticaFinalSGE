@@ -1,0 +1,11 @@
+.git
+.gitignore
+**/target
+**/node_modules
+**/.idea
+**/.settings
+**/*.iml
+.env
+.env.*
+!.env.example
+README_PERSONAL.md

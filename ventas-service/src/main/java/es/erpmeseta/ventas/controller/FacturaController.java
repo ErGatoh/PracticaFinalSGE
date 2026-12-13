@@ -42,7 +42,7 @@ public class FacturaController {
         return servicio.listar(clienteId, estado);
     }
 
-    @GetMapping(value = "/export.csv", produces = "text/csv")
+    @GetMapping(value = "/export.csv", produces = {"text/csv", MediaType.APPLICATION_JSON_VALUE})
     @Operation(operationId = "exportarFacturas")
     public ResponseEntity<String> exportar(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,

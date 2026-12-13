@@ -1,0 +1,16 @@
+.git
+.gitignore
+**/target
+**/node_modules
+**/.idea
+**/.settings
+**/*.iml
+.env
+.env.*
+!.env.example
+README_PERSONAL.md
+AGENTS.md
+errores.md
+Practica_SGE_ERP_Microservicios.pdf
+.metadata/
+tmp/

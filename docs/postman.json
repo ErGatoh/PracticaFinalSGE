@@ -1,13 +1,21 @@
 {
   "info": {
     "name": "ERP Meseta · Ventas",
-    "description": "Ejecuta los casos de Sprint 1 en una base de desarrollo con el catálogo local. Para probar Sprint 2 por REST, ejecuta por separado la carpeta Sprint 2 · Pedidos por REST.",
+    "description": "Colección del módulo de Ventas: pedidos, facturas, cobros, exportación CSV, integraciones REST y estadísticas del Sprint 2. Usa una base de desarrollo.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:8083"
+    },
+    {
+      "key": "inventarioUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "crmUrl",
+      "value": "http://localhost:8081"
     }
   ],
   "item": [
@@ -509,6 +517,544 @@
                 "exec": [
                   "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
                   "pm.test('Indica el servicio caído', () => pm.expect(pm.response.json().message).to.include('RRHH'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sprint 2 · Servir con Inventario",
+      "description": "Paquete B. Activa pedidosRest=true en el entorno para ejecutar esta carpeta con CRM, RRHH e Inventario reales (inventarioUrl apunta a Inventario). Confirmar consulta CRM (I1); servir registra una SALIDA por línea con la referencia PV (I2). El caso de caída se ejecuta por separado con inventarioCaido=true y Inventario detenido. El fallo tras aceptar una línea se ejecuta con falloParcial=true cuando el acuerdo con Inventario permita provocarlo; mientras tanto lo cubre PedidoServirRestTest.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get('pedidosRest') !== 'true') pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Crear pedido para servir",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 2, \"descuento\": 0}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('servirRestId', pm.response.json().id); pm.collectionVariables.set('servirRestIdNumero', pm.response.json().numero); }",
+                  "pm.test('Estado BORRADOR', () => pm.expect(pm.response.json().estado).to.eql('BORRADOR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar servir un borrador",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{servirRestId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test('El mensaje indica: BORRADOR', () => pm.expect(pm.response.json().message).to.include('BORRADOR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar consultando CRM",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{servirRestId}}/confirmar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CONFIRMADO', () => pm.expect(pm.response.json().estado).to.eql('CONFIRMADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Servir con salida en Inventario",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{servirRestId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver la SALIDA en Inventario",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/movimientos?productoId=2&tipo=SALIDA&referenciaExterna={{servirRestIdNumero}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Inventario muestra la salida de venta con ambas referencias', () => { const pv = pm.collectionVariables.get('servirRestIdNumero'); const s = pm.response.json().filter(m => m.referenciaExterna === pv); pm.expect(s.length).to.eql(1); pm.expect(s[0].tipo).to.eql('SALIDA'); pm.expect(s[0].origen).to.eql('VENTA'); pm.expect(s[0].referenciaLinea).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar servir dos veces",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{servirRestId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test('El mensaje indica: ya está SERVIDO', () => pm.expect(pm.response.json().message).to.include('ya está SERVIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido sin stock suficiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 999, \"descuento\": 0}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('sinStockRestId', pm.response.json().id); pm.collectionVariables.set('sinStockRestIdNumero', pm.response.json().numero); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido sin stock",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{sinStockRestId}}/confirmar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CONFIRMADO', () => pm.expect(pm.response.json().estado).to.eql('CONFIRMADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar servir sin stock",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{sinStockRestId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test('El mensaje indica: Stock insuficiente', () => pm.expect(pm.response.json().message).to.include('Stock insuficiente'));",
+                  "pm.test('El mensaje indica: disponible', () => pm.expect(pm.response.json().message).to.include('disponible'));",
+                  "pm.test('El mensaje indica: solicitado 999', () => pm.expect(pm.response.json().message).to.include('solicitado 999'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El pedido sin stock sigue confirmado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{sinStockRestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CONFIRMADO', () => pm.expect(pm.response.json().estado).to.eql('CONFIRMADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido para la caída",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 1, \"descuento\": 0}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('caidaRestId', pm.response.json().id); pm.collectionVariables.set('caidaRestIdNumero', pm.response.json().numero); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido para la caída",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{caidaRestId}}/confirmar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CONFIRMADO', () => pm.expect(pm.response.json().estado).to.eql('CONFIRMADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mostrar que Inventario no está disponible",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{caidaRestId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('inventarioCaido') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "pm.test('El mensaje indica: Inventario', () => pm.expect(pm.response.json().message).to.include('Inventario'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Servir cuando Inventario responde",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{caidaRestId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido de dos líneas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 1, \"descuento\": 0}, {\"productoId\": 3, \"cantidad\": 1, \"descuento\": 0}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('falloParcial') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('parcialRestId', pm.response.json().id); pm.collectionVariables.set('parcialRestIdNumero', pm.response.json().numero); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido de dos líneas",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{parcialRestId}}/confirmar"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('falloParcial') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fallo tras aceptar la primera línea",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{parcialRestId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('falloParcial') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "pm.test('El mensaje indica: Ya se registró la salida de 1 de 2 líneas', () => pm.expect(pm.response.json().message).to.include('Ya se registró la salida de 1 de 2 líneas'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar cancelar con salidas registradas",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{parcialRestId}}/cancelar"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('falloParcial') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test('El mensaje indica: salidas registradas', () => pm.expect(pm.response.json().message).to.include('salidas registradas'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reintentar sin duplicar salidas",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{parcialRestId}}/servir"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('falloParcial') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Una sola SALIDA por línea en Inventario",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/movimientos?productoId=3&tipo=SALIDA&referenciaExterna={{parcialRestIdNumero}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('falloParcial') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Inventario conserva una sola salida para la línea', () => { const pv = pm.collectionVariables.get('parcialRestIdNumero'); const s = pm.response.json().filter(m => m.referenciaExterna === pv); pm.expect(s.length).to.eql(1); pm.expect(s[0].tipo).to.eql('SALIDA'); pm.expect(s[0].origen).to.eql('VENTA'); pm.expect(s[0].referenciaLinea).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
@@ -1100,6 +1646,377 @@
                 "exec": [
                   "pm.test(\"CSV descargable\", function () { pm.response.to.have.status(200); pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"facturas.csv\"); });",
                   "pm.test(\"Incluye la factura del día con saldo cero\", function () { pm.expect(pm.response.text()).to.match(/;COBRADA;200\\.00;42\\.00;242\\.00;242\\.00;0\\.00/); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sprint 2 · Facturar con CRM",
+      "description": "Paquete C. Activa pedidosRest=true en el entorno para ejecutar esta carpeta con CRM, RRHH e Inventario reales (crmUrl apunta a CRM). La factura copia el NIF y la razón social de CRM (I1) y el historial por cliente es el que consulta la ficha 360 (I6). El caso de caída se ejecuta por separado: crea y sirve antes su pedido, detén CRM, activa crmCaido=true y ejecuta solo 'Mostrar que CRM no está disponible'.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.variables.get('pedidosRest') !== 'true') pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Crear pedido para facturar con CRM",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": { "mode": "raw", "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 1, \"descuento\": 0}]}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('facturaCrmPedidoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido a facturar",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/pedidos/{{facturaCrmPedidoId}}/confirmar" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Servir el pedido a facturar",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/pedidos/{{facturaCrmPedidoId}}/servir" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer los datos fiscales en CRM",
+          "request": { "method": "GET", "header": [], "url": "{{crmUrl}}/api/clientes/3" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('crmNif', pm.response.json().nif); pm.collectionVariables.set('crmRazonSocial', pm.response.json().razonSocial); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Facturar con NIF y razón social de CRM",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{facturaCrmPedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const factura = pm.response.json();",
+                  "pm.test('Copia el NIF y la razón social de CRM', () => { pm.expect(factura.nifCliente).to.eql(pm.collectionVariables.get('crmNif')); pm.expect(factura.razonSocialCliente).to.eql(pm.collectionVariables.get('crmRazonSocial')); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('facturaCrmId', factura.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar facturar un pedido FACTURADO",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{facturaCrmPedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test('El mensaje indica: FACTURADO', () => pm.expect(pm.response.json().message).to.include('FACTURADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar facturas de la ficha 360",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/facturas?clienteId=3" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const facturas = pm.response.json();",
+                  "pm.test('Solo facturas del cliente 3', () => facturas.forEach(f => pm.expect(f.clienteId).to.eql(3)));",
+                  "pm.test('Incluye la factura con sus datos fiscales', () => { const f = facturas.find(x => x.id === Number(pm.collectionVariables.get('facturaCrmId'))); pm.expect(f).to.be.an('object'); pm.expect(f.nifCliente).to.eql(pm.collectionVariables.get('crmNif')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver el pedido facturado en la ficha 360",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/pedidos?clienteId=3&estado=FACTURADO" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Incluye el pedido facturado', () => pm.expect(pm.response.json().map(p => p.id)).to.include(Number(pm.collectionVariables.get('facturaCrmPedidoId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido para la caída de CRM",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": { "mode": "raw", "raw": "{\"clienteId\": 3, \"comercialId\": 2, \"lineas\": [{\"productoId\": 2, \"cantidad\": 1, \"descuento\": 0}]}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('crmCaidoPedidoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar el pedido para la caída de CRM",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/pedidos/{{crmCaidoPedidoId}}/confirmar" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Servir el pedido para la caída de CRM",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/pedidos/{{crmCaidoPedidoId}}/servir" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Mostrar que CRM no está disponible",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{crmCaidoPedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('crmCaido') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "pm.test('El mensaje nombra a CRM', () => pm.expect(pm.response.json().message).to.include('CRM'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El pedido sigue servido sin factura",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/pedidos/{{crmCaidoPedidoId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Facturar cuando CRM responde",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{crmCaidoPedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('crmCaido') === 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test('Estado EMITIDA', () => pm.expect(pm.response.json().estado).to.eql('EMITIDA'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sprint 2 · Estadísticas e I9",
+      "description": "Cuadro de mando de Ventas e integración I9. Los importes de I9 se envían con IVA incluido según la propuesta actual del OpenAPI; RRHH debe ratificar la base de comisión.",
+      "item": [
+        {
+          "name": "Consultar cuadro de mando de Ventas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estadisticas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const datos = pm.response.json();",
+                  "if (datos.generadoEn) pm.collectionVariables.set(\"periodoEstadisticas\", datos.generadoEn.slice(0, 7));",
+                  "pm.test(\"Formato común de estadísticas\", function () {",
+                  "  pm.expect(datos.modulo).to.eql(\"ventas\");",
+                  "  pm.expect(datos.generadoEn).to.be.a(\"string\");",
+                  "  pm.expect(datos.kpis.map((kpi) => kpi.clave)).to.include.members([\"facturadoMes\", \"pedidosPendientes\", \"ticketMedio\"]);",
+                  "  pm.expect(datos.series.map((serie) => serie.nombre)).to.include.members([\"ventasPorMes\", \"topProductos\"]);",
+                  "  pm.expect(datos.series.find((serie) => serie.nombre === \"ventasPorMes\").puntos).to.have.lengthOf(12);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar ventas mensuales por comercial (I9)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estadisticas/ventas-por-comercial?mes={{mesI9}}&anio={{anioI9}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hoy = new Date();",
+                  "const periodo = pm.collectionVariables.get(\"periodoEstadisticas\");",
+                  "pm.variables.set(\"mesI9\", periodo ? Number(periodo.slice(5, 7)) : hoy.getMonth() + 1);",
+                  "pm.variables.set(\"anioI9\", periodo ? Number(periodo.slice(0, 4)) : hoy.getFullYear());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Respuesta I9 en array\", function () {",
+                  "  pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "  pm.response.json().forEach((venta) => {",
+                  "    pm.expect(venta.comercialId).to.be.a(\"number\").and.above(0);",
+                  "    pm.expect(venta.totalFacturado).to.be.a(\"number\").and.at.least(0);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar mes fuera de rango en I9",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estadisticas/ventas-por-comercial?mes=13&anio=2026"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error con formato común\", function () {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.status).to.eql(400);",
+                  "  pm.expect(error.path).to.eql(\"/api/estadisticas/ventas-por-comercial\");",
+                  "});"
                 ]
               }
             }

@@ -22,3 +22,18 @@ El [reparto del Sprint 1](Sprint1/Reparto_Sprint_1_Ventas.txt) recoge las tareas
 **Arranque en Eclipse.** Importa `ventas-service` como proyecto Maven con Java 21 y ejecuta [VentasApplication.java](ventas-service/src/main/java/es/erpmeseta/ventas/VentasApplication.java) con **Run As → Java Application**. Para abrir la web, sirve [index.html](ventas-web/index.html) con Live Server.
 
 La web se abre en el puerto **5500** con Live Server o en el **8093** con el servidor web de Ventas. El navegador envía las peticiones a la API de Spring en el **8083**. El portal ERP usa el **8080**. Consulta [cómo añadir otros puertos](ventas-service/README.md#puertos-y-cors).
+
+## Sprint 2 · Integración y cuadro de mando
+
+Ventas consulta a CRM, Inventario y RRHH para tramitar pedidos y facturas. El módulo incluye un cuadro de mando, la exportación CSV y un despliegue local con MySQL, la API y la web.
+
+- [Guía de Ventas](ventas-service/README.md#sprint-2--pedidos-por-rest) explica las integraciones y cómo repetir las pruebas.
+- [Arranque con Docker](ventas-service/README.md#sprint-2--docker-del-módulo) explica cómo levantar el módulo con los tres servicios.
+- [Colección Postman](docs/postman.json) reúne los casos de pedidos, stock, facturación y estadísticas.
+
+## Sprint 3 · Manuales de Ventas
+
+- [Manual de instalación](docs/manual-instalacion.pdf) explica cómo arrancar el módulo con Docker o Eclipse y cómo configurar las conexiones con el ERP.
+- [Manual de usuario](docs/manual-usuario.pdf) explica con capturas cómo crear y servir un pedido, emitir y cobrar una factura, consultar el cuadro de mando y descargar el CSV.
+
+Se utilizó Codex como apoyo para redactar y comprobar los manuales y preparar capturas de la demo.

@@ -31,6 +31,7 @@ if (menu) {
         { href: "./pedidos.html", texto: "Pedidos", paginas: ["pedidos.html", "pedido-detalle.html"] },
         { href: "./pedido-formulario.html", texto: "Crear pedido", paginas: ["pedido-formulario.html"] },
         { href: "./facturas.html", texto: "Facturas", paginas: ["facturas.html", "factura-detalle.html"] },
+        { href: "./estadisticas.html", texto: "Estadísticas", paginas: ["estadisticas.html"] },
         { href: "http://localhost:8080", texto: "Volver al portal" },
     ];
 

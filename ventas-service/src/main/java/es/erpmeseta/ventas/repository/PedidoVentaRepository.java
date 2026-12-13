@@ -45,4 +45,8 @@ public interface PedidoVentaRepository extends JpaRepository<PedidoVenta, Long>,
         };
         return findAll(filtros, Sort.by(Sort.Direction.DESC, "id"));
     }
+
+
+    /** Pedidos que todavía no se han servido (borrador o confirmados). */
+    long countByEstadoIn(List<EstadoPedidoVenta> estados);
 }

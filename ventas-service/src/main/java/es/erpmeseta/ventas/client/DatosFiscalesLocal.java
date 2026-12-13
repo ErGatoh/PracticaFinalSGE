@@ -2,12 +2,15 @@ package es.erpmeseta.ventas.client;
 
 import java.util.Map;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-/** Clientes semilla del enunciado. Los NIF son ficticios, como el del ejemplo de OpenAPI. */
+/**
+ * Clientes semilla del enunciado para la demo aislada. Los NIF son ficticios, como el del ejemplo
+ * de OpenAPI. Con VENTAS_CATALOGO_REST=true los datos llegan de CRM a través de CatalogoVentasRest.
+ */
 @Component
-@Profile("local")
+@ConditionalOnProperty(name = "ventas.catalogo.rest", havingValue = "false", matchIfMissing = true)
 class DatosFiscalesLocal implements DatosFiscales {
     private static final Map<Long, ClienteFiscal> CLIENTES = Map.of(
             1L, new ClienteFiscal("B00000001", "Talleres Duero"),

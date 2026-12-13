@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Indicadores y evolución de las ventas de ERP Meseta.">
+    <title>Cuadro de mando · Ventas ERP Meseta</title>
+    <link rel="stylesheet" href="./css/comun.css">
+    <link rel="stylesheet" href="./css/estadisticas.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+    <script type="module" src="./js/menu.js"></script>
+    <script type="module" src="./js/estadisticas.js"></script>
+</head>
+<body>
+    <nav data-menu-comun aria-label="Menú principal"></nav>
+
+    <main class="contenedor-comun">
+        <header class="cabecera-estadisticas">
+            <div>
+                <p class="ceja">VENTAS · ANALÍTICA</p>
+                <h1 class="titulo-principal">Cuadro de mando</h1>
+                <p class="introduccion">Resumen de facturación, pedidos pendientes y evolución comercial.</p>
+            </div>
+            <button class="accion accion-secundaria" id="actualizar" type="button">Actualizar datos</button>
+        </header>
+
+        <p id="estado-carga" class="mensaje-estado" role="status" aria-live="polite">Cargando estadísticas…</p>
+
+        <section class="kpis" id="kpis" aria-label="Indicadores principales">
+            <article class="tarjeta-kpi">
+                <h2>Facturado este mes</h2>
+                <p class="valor-kpi" id="kpi-facturado">—</p>
+                <p class="detalle-kpi">Facturas emitidas no anuladas</p>
+            </article>
+            <article class="tarjeta-kpi">
+                <h2>Pedidos pendientes</h2>
+                <p class="valor-kpi" id="kpi-pendientes">—</p>
+                <p class="detalle-kpi">Borrador y confirmados</p>
+            </article>
+            <article class="tarjeta-kpi">
+                <h2>Ticket medio</h2>
+                <p class="valor-kpi" id="kpi-ticket">—</p>
+                <p class="detalle-kpi">Media por factura del mes</p>
+            </article>
+        </section>
+
+        <section class="panel-graficos" aria-label="Gráficos de ventas">
+            <article class="panel-grafico">
+                <div class="cabecera-panel">
+                    <div>
+                        <h2>Ventas por mes</h2>
+                        <p>Últimos doce meses · importes con IVA</p>
+                    </div>
+                </div>
+                <div class="lienzo-grafico"><canvas id="grafico-ventas" role="img" aria-label="Ventas totales por mes"></canvas></div>
+                <p id="vacio-ventas" class="grafico-vacio" hidden>No hay facturación en el periodo.</p>
+            </article>
+            <article class="panel-grafico">
+                <div class="cabecera-panel">
+                    <div>
+                        <h2>Productos más vendidos</h2>
+                        <p>Unidades incluidas en facturas de este mes</p>
+                    </div>
+                </div>
+                <div class="lienzo-grafico lienzo-productos"><canvas id="grafico-productos" role="img" aria-label="Cinco productos más vendidos"></canvas></div>
+                <p id="vacio-productos" class="grafico-vacio" hidden>No hay productos facturados este mes.</p>
+            </article>
+        </section>
+
+        <section class="panel-exportacion" aria-labelledby="titulo-exportacion">
+            <div>
+                <h2 id="titulo-exportacion">Exportar facturas a CSV</h2>
+                <p>Descarga el libro de facturas filtrado por fecha de emisión. Las fechas son opcionales e inclusivas.</p>
+            </div>
+            <form id="form-exportacion" class="form-exportacion">
+                <label>Desde <input type="date" name="desde" id="desde"></label>
+                <label>Hasta <input type="date" name="hasta" id="hasta"></label>
+                <button class="accion" type="submit" id="descargar-csv">Descargar CSV</button>
+            </form>
+            <p id="estado-exportacion" class="mensaje-exportacion" role="status" aria-live="polite"></p>
+        </section>
+
+        <p class="pie-estadisticas" id="generado-en"></p>
+    </main>
+</body>
+</html>

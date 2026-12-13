@@ -18,7 +18,7 @@ import org.springframework.web.client.RestClientException;
 
 @Component
 @ConditionalOnProperty(name = "ventas.catalogo.rest", havingValue = "true")
-class CatalogoVentasRest implements CatalogoVentas {
+class CatalogoVentasRest implements CatalogoVentas, DatosFiscales {
     private static final Duration TIMEOUT = Duration.ofSeconds(3);
     private static final Set<String> ESTADOS_CLIENTE = Set.of("ACTIVO", "LEAD", "INACTIVO");
     private static final Set<Integer> TIPOS_IVA = Set.of(4, 10, 21);
@@ -48,6 +48,22 @@ class CatalogoVentasRest implements CatalogoVentas {
             }
             return new Cliente("ACTIVO".equals(cliente.estado()));
         });
+    }
+
+    /** I1 al facturar: la factura guarda el NIF y la razón social que CRM tiene en ese momento. */
+    @Override
+    public Optional<ClienteFiscal> buscar(Long clienteId) {
+        return consultar(crm, "CRM", "/api/clientes/{id}", clienteId, ClienteCrm.class).map(cliente -> {
+            if (esTextoInvalido(cliente.nif(), 20) || esTextoInvalido(cliente.razonSocial(), 255)) {
+                throw respuestaInvalida("CRM");
+            }
+            return new ClienteFiscal(cliente.nif().strip(), cliente.razonSocial().strip());
+        });
+    }
+
+    /** Las columnas de la factura no admiten vacíos ni textos más largos. */
+    private static boolean esTextoInvalido(String texto, int maximo) {
+        return texto == null || texto.isBlank() || texto.strip().length() > maximo;
     }
 
     @Override
@@ -104,7 +120,7 @@ class CatalogoVentasRest implements CatalogoVentas {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private record ClienteCrm(String estado) {}
+    private record ClienteCrm(String estado, String nif, String razonSocial) {}
 
     // I3 usa el rol; el formato definitivo debe confirmarse con RRHH.
     @JsonIgnoreProperties(ignoreUnknown = true)

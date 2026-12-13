@@ -214,7 +214,15 @@ class FacturaApiTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(sinFilas.lines()).hasSize(1);
         api.perform(get("/api/facturas/export.csv").param("desde", "2026-12-03")
-                .param("hasta", "2026-12-02")).andExpect(status().isBadRequest());
+                        .param("hasta", "2026-12-02").accept("application/json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType("application/json"))
+                .andExpect(jsonPath("$.path").value("/api/facturas/export.csv"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        api.perform(get("/api/facturas/export.csv").param("desde", "31-12-2026").accept("text/csv"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType("application/json"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
     }
 
     private long pedidoEn(EstadoPedidoVenta estado) throws Exception {

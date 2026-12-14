@@ -10,11 +10,6 @@ Pasan las **94 pruebas** del módulo, 5 de ellas nuevas con un CRM simulado (`Fa
 
 Con Docker se comprobó además sobre **MySQL 8.4** vacío: Ventas crea sus tablas y la colección de Postman pasa con Newman (carpeta del Sprint 2: 13 peticiones y 21 comprobaciones; caída de CRM: 503, sin factura, sin gastar número y el pedido sigue servido; carpeta «Facturas y cobros» del Sprint 1: 13 peticiones y 16 comprobaciones).
 
-## Pendiente de probar con CRM
+## Verificación con CRM
 
-Los servicios de los otros grupos todavía no están disponibles. Queda por confirmar con CRM:
-
-1. Que `GET /api/clientes/{id}` devuelve `nif` y `razonSocial` con esos nombres.
-2. Que su ficha 360 lee bien `GET /api/facturas?clienteId=` y `GET /api/pedidos?clienteId=` (I6).
-
-La carpeta **Sprint 2 · Facturar con CRM** de [Postman](../docs/postman.json) sirve para hacer esa prueba cuando CRM esté arrancado.
+El ensayo anterior se hizo con simulaciones. En la integración posterior se comprobó con CRM del Grupo 1 que Ventas lee `nif` y `razonSocial` y que la ficha 360 muestra el pedido y la factura del cliente. El pedido de esa prueba se sirvió con Inventario simulado. Los resultados están en la [guía de Ventas](../ventas-service/README.md#sprint-2--facturar-con-crm).

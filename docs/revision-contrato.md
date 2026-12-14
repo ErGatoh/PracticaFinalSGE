@@ -2,7 +2,7 @@
 
 Autor: Jorge Fernández. Grupo 3, paquete D. Fecha: 24/11/2026.
 
-Estado: contrato de diseño completo para revisión. No aprobado por los otros grupos ni congelado en H1. No hay backend implementado ni pruebas reales de comunicación entre servicios en este sprint.
+Este documento recoge la propuesta de diseño presentada en el Sprint 0, antes de implementar el servicio. Las decisiones y comprobaciones posteriores están en el [contexto de integración](../Sprint2/CONTEXTO.md).
 
 ## Fuentes y alcance
 

@@ -1,6 +1,8 @@
 # Ventas y facturación
 
-Guía del módulo de Ventas del Grupo 3. Recoge la gestión de pedidos de Jorge, las transiciones y salidas de stock de Adrián y la facturación de Manuel. Explica cómo arrancar el módulo y comprobar estos flujos.
+Guía técnica de Ventas del Grupo 3. Recoge los pedidos de Jorge, las transiciones y salidas de stock de Adrián, la facturación de Manuel y el cuadro de mando y Docker de Marian.
+
+Para arrancar el módulo, consulta el [manual de instalación](../docs/manual-instalacion.pdf) o el [arranque con Docker](#sprint-2--docker-del-módulo). El [manual de usuario](../docs/manual-usuario.pdf) explica el recorrido desde el navegador. La sección [Cómo probarlo](#cómo-probarlo) reúne los comandos y la colección Postman.
 
 ## Qué incluye
 
@@ -173,7 +175,7 @@ Los tests `TransicionPedidoTest`, `TransicionPedidoServiceTest`, `PedidoFacturac
 | Puerto | Qué recibe |
 |---|---|
 | **5500** | Live Server sirve el HTML, CSS y JavaScript desde `localhost` o `127.0.0.1`. |
-| **8093** | Puerto alternativo para servir [la web](../ventas-web/) en local. Admite `localhost` y `127.0.0.1`. |
+| **8093** | Puerto por defecto de [la web](../ventas-web/) con Docker Compose. Admite `localhost` y `127.0.0.1`. |
 | **8083** | Spring Boot recibe las peticiones de la web, por ejemplo `POST http://localhost:8083/api/pedidos`. |
 | **8080** | Portal ERP, al que apunta el enlace «Volver al portal». |
 
@@ -211,28 +213,28 @@ Se utilizó ChatGPT para corregir y verificar la suma de stock, las facturas de 
 - `topProductos` contiene hasta cinco productos ordenados por unidades facturadas del mes, con desempate por `productoId` ascendente.
 - I9 agrupa por `comercialId` y fecha de emisión. La propuesta vigente suma `total` con IVA y excluye `ANULADA`. Ventas no calcula comisiones: RRHH aplica su regla. **RRHH debe confirmar expresamente si la base de comisión lleva IVA o no antes de tratar esta propuesta como contrato aprobado.**
 
-La pantalla [estadisticas.html](../ventas-web/estadisticas.html) consume la API común y representa los KPIs, las ventas de doce meses y el top de productos con Chart.js. Incluye exportación CSV opcionalmente filtrada por fechas. El CSV conserva el formato ya probado: UTF-8, separador `;`, fechas ISO, importes decimales con punto, cabecera aunque no existan filas y exclusión de facturas anuladas.
+La pantalla [estadisticas.html](../ventas-web/estadisticas.html) consume la API común y representa los KPIs, las ventas de doce meses y el top de productos con el Chart.js 4.4.7 incluido en la web. Los gráficos se cargan desde el propio módulo. Incluye exportación CSV opcionalmente filtrada por fechas. El CSV usa UTF-8, separador `;`, fechas ISO e importes decimales con punto. Devuelve la cabecera aunque no existan filas y excluye las facturas anuladas.
 
 La carpeta **Sprint 2 · Estadísticas e I9** de [la colección Postman](../docs/postman.json) comprueba el cuadro de mando, la respuesta I9 y el rechazo de un mes fuera de rango. `EstadisticasApiTest` prueba resultados vacíos, KPIs, doce meses, top de productos, exclusión de anuladas e I9.
 
 ## Sprint 2 · Docker del módulo
 
-El Compose de este repositorio levanta solo el módulo de Ventas (no el escenario global del ERP): MySQL 8.4, la API Spring Boot y la web estática con nginx. El Dockerfile de la API utiliza Maven y Java 21 en una etapa de construcción y una imagen JRE en ejecución. La web se sirve con `nginx:alpine`.
+El Compose de la raíz arranca MySQL 8.4, la API Spring Boot y la web de Ventas. La API se compila con Maven y Java 21 y se ejecuta en una imagen JRE. La web se sirve con `nginx:1.27-alpine`.
 
 ### Arranque local en Windows PowerShell
 
 Desde la raíz del repositorio:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
-Cambia `MYSQL_PASSWORD` y `MYSQL_ROOT_PASSWORD` por claves locales propias y guarda el archivo. No subas `.env` al repositorio ni compartas sus claves. Después:
+En la primera instalación, escribe tus claves locales en `MYSQL_PASSWORD` y `MYSQL_ROOT_PASSWORD`. Si ya tienes un volumen MySQL inicializado, conserva las credenciales que usaste al crearlo. Guarda `.env` solo en tu equipo.
 
 ```powershell
-docker compose config
-docker compose up --build -d
+docker compose config --quiet
+docker compose up --build -d --wait
 docker compose ps
 ```
 

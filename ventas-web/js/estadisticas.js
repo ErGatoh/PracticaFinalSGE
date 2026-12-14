@@ -1,4 +1,5 @@
 import { apiFetch } from "./api.js";
+import { descargarFacturasCsv } from "./exportacion-facturas.js";
 
 const estadoCarga = document.querySelector("#estado-carga");
 const botonActualizar = document.querySelector("#actualizar");
@@ -50,7 +51,7 @@ function pintarGraficos(series) {
     // En un mes sin datos no hace falta instanciar Chart.js: se muestran los mensajes vacíos.
     if (!hayVentas && !hayProductos) return;
     if (typeof Chart === "undefined") {
-        throw new Error("No se ha podido cargar Chart.js. Comprueba la conexión y vuelve a intentarlo.");
+        throw new Error("No se ha podido cargar Chart.js. Recarga la página y vuelve a intentarlo.");
     }
 
     if (hayVentas) graficoVentas = new Chart(document.querySelector("#grafico-ventas"), {
@@ -130,33 +131,10 @@ async function cargarEstadisticas() {
 
 formularioExportacion.addEventListener("submit", async (evento) => {
     evento.preventDefault();
-    const desde = formularioExportacion.elements.desde.value;
-    const hasta = formularioExportacion.elements.hasta.value;
-    if (desde && hasta && desde > hasta) {
-        mostrarEstado(estadoExportacion, "La fecha inicial debe ser anterior o igual a la fecha final.", true);
-        return;
-    }
-
-    const parametros = new URLSearchParams();
-    if (desde) parametros.set("desde", desde);
-    if (hasta) parametros.set("hasta", hasta);
-
     botonDescargar.disabled = true;
     mostrarEstado(estadoExportacion, "Preparando el archivo CSV…");
     try {
-        const ruta = parametros.size ? `/facturas/export.csv?${parametros}` : "/facturas/export.csv";
-        const csv = await apiFetch(ruta);
-        if (typeof csv !== "string") {
-            throw new Error("La API no devolvió un archivo CSV válido.");
-        }
-        const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
-        const enlace = document.createElement("a");
-        enlace.href = url;
-        enlace.download = "facturas.csv";
-        document.body.append(enlace);
-        enlace.click();
-        enlace.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        await descargarFacturasCsv(formularioExportacion);
         mostrarEstado(estadoExportacion, "Descarga preparada.");
     } catch (error) {
         mostrarEstado(estadoExportacion, error.message || "No se ha podido exportar el CSV.", true);

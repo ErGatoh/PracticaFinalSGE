@@ -6,7 +6,7 @@ Grupo 3: Ventas y facturación.
 
 - `../docs/investigacion-erp.md`: investigación completa de Odoo, SAP S/4HANA y Business Central, comparación, relación con el contrato y fuentes.
 - `../docs/analisis.pdf`: informe de análisis con la investigación. Los UML se entregan por separado.
-- `../docs/docker-compose.yml`: Odoo 19 y PostgreSQL 16 para probar Odoo en local.
+- [Compose de Odoo](../docs/docker-compose-odoo.yml) para probar Odoo 19 y PostgreSQL 16 en local.
 - Las observaciones de Odoo se conservan por escrito en la investigación.
 
 ## Cobertura del paquete A

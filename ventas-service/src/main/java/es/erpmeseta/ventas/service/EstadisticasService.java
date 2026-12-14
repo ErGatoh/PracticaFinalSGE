@@ -44,27 +44,29 @@ public class EstadisticasService {
     /** Devuelve KPIs del mes actual y series de los doce meses, con zona Europe/Madrid. */
     @Transactional(readOnly = true)
     public EstadisticasRespuesta generar() {
-        YearMonth mesActual = YearMonth.from(LocalDate.now(reloj));
+        OffsetDateTime generadoEn = OffsetDateTime.now(reloj);
+        YearMonth mesActual = YearMonth.from(generadoEn);
         LocalDate inicioMes = mesActual.atDay(1);
         LocalDate finMes = mesActual.atEndOfMonth();
-
-        var facturasMes = facturas.buscarNoAnuladasEntre(EstadoFactura.ANULADA, inicioMes,
-                finMes);
-        BigDecimal facturadoMes = facturasMes.stream().map(f -> f.getTotal())
-                .reduce(CERO, BigDecimal::add);
-        BigDecimal ticketMedio = facturasMes.isEmpty() ? CERO
-                : facturadoMes.divide(BigDecimal.valueOf(facturasMes.size()), 2, RoundingMode.HALF_UP);
-        long pedidosPendientes = pedidos.countByEstadoIn(ESTADOS_PENDIENTES);
-
         YearMonth primerMes = mesActual.minusMonths(11);
-        LocalDate inicioPeriodo = primerMes.atDay(1);
         var facturasPeriodo = facturas.buscarNoAnuladasEntre(EstadoFactura.ANULADA,
-                inicioPeriodo, finMes);
+                primerMes.atDay(1), finMes);
+
         Map<YearMonth, BigDecimal> ventasAgrupadas = new HashMap<>();
+        long cantidadFacturasMes = 0;
         for (var factura : facturasPeriodo) {
             YearMonth periodo = YearMonth.from(factura.getFechaEmision());
             ventasAgrupadas.merge(periodo, factura.getTotal(), BigDecimal::add);
+            if (periodo.equals(mesActual)) {
+                cantidadFacturasMes++;
+            }
         }
+
+        BigDecimal facturadoMes = ventasAgrupadas.getOrDefault(mesActual, CERO);
+        BigDecimal ticketMedio = cantidadFacturasMes == 0 ? CERO
+                : facturadoMes.divide(BigDecimal.valueOf(cantidadFacturasMes), 2, RoundingMode.HALF_UP);
+        long pedidosPendientes = pedidos.countByEstadoIn(ESTADOS_PENDIENTES);
+
         List<EstadisticaPunto> ventasPorMes = new ArrayList<>();
         for (int desplazamiento = 0; desplazamiento < 12; desplazamiento++) {
             YearMonth periodo = primerMes.plusMonths(desplazamiento);
@@ -88,7 +90,7 @@ public class EstadisticasService {
                 new EstadisticaSerie("ventasPorMes", "Ventas por mes", ventasPorMes),
                 new EstadisticaSerie("topProductos", "Top 5 productos", topProductos));
 
-        return new EstadisticasRespuesta("ventas", OffsetDateTime.now(reloj), kpis, series);
+        return new EstadisticasRespuesta("ventas", generadoEn, kpis, series);
     }
 
     /** I9: total mensual por comercial; RRHH es quien aplica la comisión. */

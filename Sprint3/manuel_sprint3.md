@@ -17,6 +17,7 @@ Ensayé los pasos con Ventas en modo REST (`VENTAS_CATALOGO_REST=true`), H2 y CR
 - **Ficha 360 (I6).** `GET /api/facturas?clienteId=` y `GET /api/pedidos?clienteId=` devuelven solo los documentos de ese cliente: la factura COBRADA y el pedido FACTURADO.
 - **Postman.** [postman-manuel.json](postman-manuel.json) pasa con Newman: **12 peticiones y 29 aserciones**.
 - **Pruebas del módulo.** Pasan las **97 pruebas** de `ventas-service` sobre la versión integrada del Sprint 2.
+- **Con el Docker de Marian (14 de diciembre).** Con el `docker-compose.yml` del módulo (MySQL, API y web) en modo REST y proveedores simulados, la colección pasa completa, carpeta I9 incluida: **14 peticiones y 32 aserciones**. `ventas-por-comercial` devuelve `[{"comercialId":2,"totalFacturado":906.90}]` y las pantallas de factura funcionan desde la web servida por nginx. Pasan las **102 pruebas** con las estadísticas de Marian.
 
 Capturas para el manual de usuario de Adrián:
 

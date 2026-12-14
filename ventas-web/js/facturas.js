@@ -1,4 +1,5 @@
 import { apiFetch } from "./api.js";
+import { descargarFacturasCsv } from "./exportacion-facturas.js";
 
 const filtros = document.querySelector("#filtros");
 const tabla = document.querySelector("#tabla");
@@ -99,21 +100,11 @@ filtros.addEventListener("reset", () => cargarFacturas(false));
 
 exportar.addEventListener("submit", async (evento) => {
     evento.preventDefault();
-    const consulta = new URLSearchParams();
-    for (const [nombre, valor] of new FormData(exportar)) {
-        if (valor) consulta.set(nombre, valor);
-    }
     const boton = exportar.querySelector("button");
     boton.disabled = true;
     mostrar(mensajeExportar, "Preparando el CSV…");
     try {
-        const csv = await apiFetch(consulta.size ? `/facturas/export.csv?${consulta}` : "/facturas/export.csv");
-        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-        const enlace = document.createElement("a");
-        enlace.href = url;
-        enlace.download = "facturas.csv";
-        enlace.click();
-        setTimeout(() => URL.revokeObjectURL(url), 0);
+        await descargarFacturasCsv(exportar);
         mostrar(mensajeExportar, "CSV preparado.");
     } catch (error) {
         mostrar(mensajeExportar, error.message, true);

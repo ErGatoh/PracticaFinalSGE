@@ -1,0 +1,217 @@
+{
+  "info": {
+    "name": "Sprint 3 · Ventas · Pedidos (Jorge)",
+    "description": "Casos reutilizables para los pasos 3 y 10 del PDF. Ejecuta las carpetas por separado en una base de pruebas con el catálogo REST activado. Para el paso 3, usa los identificadores del cliente activo y del comercial dados de alta en el ERP. Para el paso 10, detén solo RRHH de pruebas, ejecuta la carpeta completa y vuelve a arrancarlo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "clienteId",
+      "value": "3"
+    },
+    {
+      "key": "comercialId",
+      "value": "2"
+    },
+    {
+      "key": "productoId",
+      "value": "2"
+    }
+  ],
+  "item": [
+    {
+      "name": "Paso 3 · Pedido de cinco monitores",
+      "item": [
+        {
+          "name": "Consultar precio e IVA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Precio e IVA disponibles\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const precio = pm.response.json();",
+                  "    pm.expect(precio.precioUnitario).to.be.a(\"number\").and.above(0);",
+                  "    pm.expect(precio.iva).to.be.oneOf([4, 10, 21]);",
+                  "    pm.collectionVariables.set(\"precioUnitario\", precio.precioUnitario);",
+                  "    pm.collectionVariables.set(\"iva\", precio.iva);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/pedidos/productos/{{productoId}}/precio"
+          }
+        },
+        {
+          "name": "Crear borrador con cinco unidades",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"marcaAlta\", \"Sprint3-marcaAlta-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ventas guarda cinco unidades con el precio de Inventario\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    const pedido = pm.response.json();",
+                  "    pm.expect(pedido.estado).to.equal(\"BORRADOR\");",
+                  "    pm.expect(pedido.clienteId).to.equal(Number(pm.variables.get(\"clienteId\")));",
+                  "    pm.expect(pedido.comercialId).to.equal(Number(pm.variables.get(\"comercialId\")));",
+                  "    pm.expect(pedido.lineas).to.have.lengthOf(1);",
+                  "    const linea = pedido.lineas[0];",
+                  "    pm.expect(linea.productoId).to.equal(Number(pm.variables.get(\"productoId\")));",
+                  "    pm.expect(linea.cantidad).to.equal(5);",
+                  "    const precio = Number(pm.collectionVariables.get(\"precioUnitario\"));",
+                  "    const iva = Number(pm.collectionVariables.get(\"iva\"));",
+                  "    pm.expect(linea.precioUnitario).to.equal(precio);",
+                  "    pm.expect(linea.iva).to.equal(iva);",
+                  "    const baseCentimos = Math.round(precio * 100) * 5;",
+                  "    const total = (baseCentimos + Math.round(baseCentimos * iva / 100)) / 100;",
+                  "    pm.expect(pedido.total).to.equal(total);",
+                  "    pm.collectionVariables.set(\"pedidoId\", pedido.id);",
+                  "    pm.collectionVariables.set(\"totalPedido\", total);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/pedidos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": {{clienteId}},\n  \"comercialId\": {{comercialId}},\n  \"observaciones\": \"{{marcaAlta}}\",\n  \"lineas\": [{ \"productoId\": {{productoId}}, \"cantidad\": 5, \"descuento\": 0 }]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar el pedido guardado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"El borrador se puede recuperar\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const pedido = pm.response.json();",
+                  "    pm.expect(pedido.id).to.equal(Number(pm.collectionVariables.get(\"pedidoId\")));",
+                  "    pm.expect(pedido.lineas[0].cantidad).to.equal(5);",
+                  "    pm.expect(pedido.total).to.equal(Number(pm.collectionVariables.get(\"totalPedido\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Paso 10 · RRHH no disponible",
+      "item": [
+        {
+          "name": "Intentar crear con RRHH detenido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"marcaCaida\", \"Sprint3-marcaCaida-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ventas responde 503 e identifica a RRHH\", () => {",
+                  "    pm.response.to.have.status(503);",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(503);",
+                  "    pm.expect(error.message).to.include(\"RRHH\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/pedidos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": {{clienteId}},\n  \"comercialId\": {{comercialId}},\n  \"observaciones\": \"{{marcaCaida}}\",\n  \"lineas\": [{ \"productoId\": {{productoId}}, \"cantidad\": 5, \"descuento\": 0 }]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirmar que no se guardó el pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ventas sigue respondiendo y no guardó el intento\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const pedidos = pm.response.json();",
+                  "    pm.expect(pedidos).to.be.an(\"array\");",
+                  "    pm.expect(pedidos.some(p => p.observaciones === pm.collectionVariables.get(\"marcaCaida\"))).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/pedidos?clienteId={{clienteId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

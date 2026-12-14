@@ -28,7 +28,7 @@
         </fieldset>
         <fieldset id="productos">
             <legend>Líneas del pedido</legend>
-            <p class="ayuda">Puedes guardar un borrador sin líneas. Para la prueba local usa cliente 3, comercial 2 y producto 2.</p>
+            <p class="ayuda">Puedes guardar un borrador sin líneas. Introduce el ID del producto para consultar su precio.</p>
             <div id="lineas"></div>
             <button type="button" id="agregar" class="secundario">Añadir línea</button>
         </fieldset>
@@ -41,7 +41,7 @@
             <label>Producto <input type="number" data-campo="productoId" min="1" max="9007199254740991" required></label>
             <label>Cantidad <input type="number" data-campo="cantidad" min="1" max="2147483647" required></label>
             <label>Descuento (%) <input type="number" data-campo="descuento" min="0" max="100" step="0.01" required></label>
-            <span class="importe-linea"></span>
+            <span class="importe-linea" aria-live="polite"></span>
             <button type="button" class="quitar secundario">Quitar línea</button>
         </fieldset>
     </template>

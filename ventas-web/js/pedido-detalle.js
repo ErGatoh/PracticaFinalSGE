@@ -20,7 +20,7 @@ const ACCIONES_POR_ESTADO = {
 
 const AYUDA_POR_ESTADO = {
     BORRADOR: "Para confirmarlo necesita al menos una línea y un cliente ACTIVO.",
-    CONFIRMADO: "Al servirlo se registra la salida de stock en Inventario.",
+    CONFIRMADO: "Al servirlo se registra en Inventario una salida por línea. Si se corta a mitad, vuelve a servirlo: no se repiten las salidas ya registradas.",
     SERVIDO: "Pendiente de facturar desde Facturas.",
     FACTURADO: "Pedido facturado. No admite más cambios.",
     CANCELADO: "Pedido cancelado. No admite más cambios.",
@@ -123,8 +123,10 @@ async function ejecutar(accion) {
         pintarPedido(pedido);
         mostrarMensaje(`Pedido ${pedido.numero} ${TEXTOS[accion].hecho}.`);
     } catch (error) {
-        // Con 409 (por ejemplo, stock insuficiente) el pedido no cambia: se recarga para mostrar su estado real.
-        mostrarMensaje(error.message || `No se pudo ${accion} el pedido.`, true);
+        // Con 409 (stock insuficiente) o 503 (CRM o Inventario sin respuesta) el pedido no cambia de estado:
+        // se muestra el mensaje de Ventas y se recarga el pedido para enseñar su estado real.
+        const motivo = error.message || `No se pudo ${accion} el pedido.`;
+        mostrarMensaje(error.status === 503 ? `${motivo} El pedido no ha cambiado de estado.` : motivo, true);
         try {
             await cargarPedido();
         } catch {

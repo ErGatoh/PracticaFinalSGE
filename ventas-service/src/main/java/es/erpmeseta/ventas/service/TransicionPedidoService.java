@@ -1,14 +1,11 @@
 package es.erpmeseta.ventas.service;
 
 import es.erpmeseta.ventas.client.CatalogoVentas;
-import es.erpmeseta.ventas.client.SalidasInventario;
-import es.erpmeseta.ventas.client.SalidasInventario.Salida;
 import es.erpmeseta.ventas.dto.Pedido;
 import es.erpmeseta.ventas.exception.ErrorVentas;
 import es.erpmeseta.ventas.exception.ErrorVentas.Tipo;
 import es.erpmeseta.ventas.model.PedidoVenta;
 import es.erpmeseta.ventas.model.TransicionPedido;
-import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,16 +17,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class TransicionPedidoService {
     private final CambioEstadoPedido estados;
     private final CatalogoVentas catalogo;
-    private final SalidasInventario inventario;
+    private final SalidaPedidoService salidas;
 
     public TransicionPedidoService(CambioEstadoPedido estados, CatalogoVentas catalogo,
-                                   SalidasInventario inventario) {
+                                   SalidaPedidoService salidas) {
         this.estados = estados;
         this.catalogo = catalogo;
-        this.inventario = inventario;
+        this.salidas = salidas;
     }
 
-    /** BORRADOR → CONFIRMADO. Exige al menos una línea y cliente ACTIVO. */
+    /** BORRADOR → CONFIRMADO. Exige al menos una línea y que el cliente siga ACTIVO en CRM (I1). */
     @Transactional
     public Pedido confirmar(Long id) {
         PedidoVenta pedido = estados.bloquear(id);
@@ -39,6 +36,7 @@ public class TransicionPedidoService {
                     "El pedido " + pedido.getNumero() + " necesita al menos una línea para confirmarse.");
         }
         // I1: el cliente pudo cambiar de estado en CRM desde que se creó el borrador.
+        // Con CRM caído, CatalogoVentas responde 503 y el pedido sigue en BORRADOR.
         var cliente = catalogo.buscarCliente(pedido.getClienteId()).orElseThrow(() -> new ErrorVentas(
                 Tipo.NO_ENCONTRADO, "Cliente " + pedido.getClienteId() + " no encontrado."));
         if (!cliente.activo()) {
@@ -49,26 +47,28 @@ public class TransicionPedidoService {
     }
 
     /**
-     * CONFIRMADO → SERVIDO. Registra una SALIDA por línea en Inventario (I2).
-     * Si falta stock, Inventario responde 409: la transacción se deshace y el pedido sigue CONFIRMADO.
+     * CONFIRMADO → SERVIDO. Registra en Inventario una SALIDA por línea (I2) y solo marca SERVIDO
+     * cuando están todas. Si algo falla, el pedido sigue CONFIRMADO; noRollbackFor conserva el
+     * registro de las salidas que Inventario ya aceptó, porque Ventas no puede deshacerlas.
      */
-    @Transactional
+    @Transactional(noRollbackFor = ErrorVentas.class)
     public Pedido servir(Long id) {
         PedidoVenta pedido = estados.bloquear(id);
         estados.comprobar(pedido, TransicionPedido.SERVIR);
-        List<Salida> salidas = pedido.getLineas().stream()
-                .map(linea -> new Salida(linea.getProductoId(), linea.getCantidad()))
-                .toList();
-        inventario.registrarSalidas(pedido.getNumero(), salidas);
+        salidas.registrarPendientes(pedido);
         estados.aplicar(pedido, TransicionPedido.SERVIR);
         return Pedido.desde(pedido);
     }
 
-    /** BORRADOR o CONFIRMADO → CANCELADO. No genera movimientos de stock. */
+    /** BORRADOR o CONFIRMADO → CANCELADO, siempre que no haya salidas ya enviadas a Inventario. */
     @Transactional
     public Pedido cancelar(Long id) {
         PedidoVenta pedido = estados.bloquear(id);
         estados.comprobar(pedido, TransicionPedido.CANCELAR);
+        if (salidas.tieneSalidas(pedido.getId())) {
+            throw new ErrorVentas(Tipo.CONFLICTO, "El pedido " + pedido.getNumero()
+                    + " ya tiene salidas registradas en Inventario. Vuelve a servirlo para completarlo.");
+        }
         estados.aplicar(pedido, TransicionPedido.CANCELAR);
         return Pedido.desde(pedido);
     }

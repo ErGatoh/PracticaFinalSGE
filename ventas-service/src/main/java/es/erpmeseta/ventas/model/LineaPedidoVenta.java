@@ -25,7 +25,7 @@ public class LineaPedidoVenta {
 
     @Column(nullable = false)
     private Long productoId;
-    @Column(nullable = false)
+    @Column(nullable = false, length = 500)
     private String descripcion;
     @Column(nullable = false)
     private int cantidad;

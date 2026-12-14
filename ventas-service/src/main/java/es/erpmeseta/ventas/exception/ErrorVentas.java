@@ -2,7 +2,7 @@ package es.erpmeseta.ventas.exception;
 
 public class ErrorVentas extends RuntimeException {
     public enum Tipo {
-        DATOS_INVALIDOS, NO_ENCONTRADO, CONFLICTO
+        DATOS_INVALIDOS, NO_ENCONTRADO, CONFLICTO, DEPENDENCIA_NO_DISPONIBLE
     }
 
     private final Tipo tipo;

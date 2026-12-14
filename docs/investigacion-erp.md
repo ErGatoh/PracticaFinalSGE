@@ -116,13 +116,13 @@ Propuestas para la reunión del grupo:
 
 ### Cómo arrancarlo
 
-El archivo está en [`docs/docker-compose.yml`](docker-compose.yml) (Odoo 19 y PostgreSQL 16). Desde la raíz del repositorio:
+La prueba usa [`docs/docker-compose-odoo.yml`](docker-compose-odoo.yml), que arranca Odoo 19 y PostgreSQL 16. Ejecuta este comando desde la raíz del repositorio.
 
 ```powershell
-docker compose -f docs/docker-compose.yml up -d
+docker compose -f docs/docker-compose-odoo.yml up -d
 ```
 
-Después hay que abrir `http://localhost:8069`, crear una base de datos con **Demo Data** marcado e instalar las apps **Ventas** e **Inventario** (Facturación se instala con Ventas). Para apagarlo: `docker compose -f docs/docker-compose.yml down`.
+Abre `http://localhost:8069`, crea una base de datos con **Demo Data** marcado e instala **Ventas** e **Inventario**. Facturación se instala con Ventas. Para detener la prueba, ejecuta `docker compose -f docs/docker-compose-odoo.yml down`.
 
 Si se ejecuta `docker compose up -d` en una carpeta sin el archivo, Docker responde `no configuration file provided: not found`. Nos pasó en el primer intento.
 

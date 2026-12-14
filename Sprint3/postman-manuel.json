@@ -1,0 +1,197 @@
+{
+  "info": {
+    "name": "ERP Meseta · Ventas · Sprint 3 · Manuel",
+    "description": "Pasos 7 y 8 del escenario final y datos para I9. Antes de ejecutar, ajusta pedidoId al pedido SERVIDO que entrega Adrián (paso 5), clienteId al cliente creado en CRM (paso 2) y crmUrl a CRM. La carpeta I9 solo se ejecuta con i9Listo=true, cuando exista /api/estadisticas/ventas-por-comercial.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8083" },
+    { "key": "crmUrl", "value": "http://localhost:8081" },
+    { "key": "pedidoId", "value": "1" },
+    { "key": "clienteId", "value": "3" },
+    { "key": "i9Listo", "value": "false" }
+  ],
+  "item": [
+    {
+      "name": "Paso 7 · Facturar y cobrar",
+      "item": [
+        {
+          "name": "El pedido de Adrián está SERVIDO",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+            "const pedido = pm.response.json();",
+            "pm.test('Estado SERVIDO', () => pm.expect(pedido.estado).to.eql('SERVIDO'));",
+            "pm.test('Es del cliente indicado', () => pm.expect(String(pedido.clienteId)).to.eql(pm.variables.get('clienteId')));",
+            "pm.collectionVariables.set('comercialId', pedido.comercialId);"
+          ] } }]
+        },
+        {
+          "name": "Leer los datos fiscales en CRM (I1)",
+          "request": { "method": "GET", "header": [], "url": "{{crmUrl}}/api/clientes/{{clienteId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+            "const cliente = pm.response.json();",
+            "pm.test('CRM devuelve nif y razonSocial', () => { pm.expect(cliente.nif).to.be.a('string').and.not.empty; pm.expect(cliente.razonSocial).to.be.a('string').and.not.empty; });",
+            "pm.collectionVariables.set('crmNif', cliente.nif);",
+            "pm.collectionVariables.set('crmRazonSocial', cliente.razonSocial);"
+          ] } }]
+        },
+        {
+          "name": "Emitir la factura",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas",
+            "body": { "mode": "raw", "raw": "{\"pedidoId\": {{pedidoId}}}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+            "const factura = pm.response.json();",
+            "pm.test('Estado EMITIDA', () => pm.expect(factura.estado).to.eql('EMITIDA'));",
+            "pm.test('Número F-año-correlativo', () => pm.expect(factura.numero).to.match(/^F-\\d{4}-\\d{4}$/));",
+            "pm.test('Guarda el NIF y la razón social de CRM', () => { pm.expect(factura.nifCliente).to.eql(pm.collectionVariables.get('crmNif')); pm.expect(factura.razonSocialCliente).to.eql(pm.collectionVariables.get('crmRazonSocial')); });",
+            "pm.test('Vence a 30 días', () => { const dias = (new Date(factura.fechaVencimiento) - new Date(factura.fechaEmision)) / 86400000; pm.expect(dias).to.eql(30); });",
+            "if (pm.response.code === 201) { pm.collectionVariables.set('facturaId', factura.id); pm.collectionVariables.set('facturaNumero', factura.numero); pm.collectionVariables.set('facturaTotal', factura.total); pm.collectionVariables.set('fechaFactura', factura.fechaEmision); }"
+          ] } }]
+        },
+        {
+          "name": "El pedido queda FACTURADO",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+            "pm.test('Estado FACTURADO', () => pm.expect(pm.response.json().estado).to.eql('FACTURADO'));"
+          ] } }]
+        },
+        {
+          "name": "Numeración correlativa sin huecos",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/facturas" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+            "const anio = pm.collectionVariables.get('facturaNumero').split('-')[1];",
+            "const numeros = pm.response.json().map(f => f.numero).filter(n => n.startsWith('F-' + anio + '-')).map(n => Number(n.split('-')[2])).sort((a, b) => a - b);",
+            "pm.test('Las facturas del año van de 1 a ' + numeros.length, () => pm.expect(numeros).to.eql(numeros.map((_, i) => i + 1)));"
+          ] } }]
+        },
+        {
+          "name": "Rechazar un cobro superior al pendiente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas/{{facturaId}}/cobros",
+            "body": { "mode": "raw", "raw": "{\"fecha\": \"{{fechaFactura}}\", \"importe\": 999999.00, \"metodo\": \"TRANSFERENCIA\"}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+            "pm.test('Devuelve un message para la web', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+          ] } }]
+        },
+        {
+          "name": "Cobro parcial de 500 €",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas/{{facturaId}}/cobros",
+            "body": { "mode": "raw", "raw": "{\"fecha\": \"{{fechaFactura}}\", \"importe\": 500.00, \"metodo\": \"TRANSFERENCIA\"}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+          ] } }]
+        },
+        {
+          "name": "La factura sigue EMITIDA con pendiente",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/facturas?clienteId={{clienteId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const factura = pm.response.json().find(f => f.id === Number(pm.collectionVariables.get('facturaId')));",
+            "pm.test('Estado EMITIDA', () => pm.expect(factura.estado).to.eql('EMITIDA'));",
+            "pm.test('Pendiente = total - 500', () => pm.expect(factura.pendiente).to.be.closeTo(factura.total - 500, 0.001));",
+            "pm.collectionVariables.set('pendiente', factura.pendiente.toFixed(2));"
+          ] } }]
+        },
+        {
+          "name": "Cobrar el resto",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/facturas/{{facturaId}}/cobros",
+            "body": { "mode": "raw", "raw": "{\"fecha\": \"{{fechaFactura}}\", \"importe\": {{pendiente}}, \"metodo\": \"TRANSFERENCIA\"}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+          ] } }]
+        },
+        {
+          "name": "La factura queda COBRADA",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/facturas?clienteId={{clienteId}}&estado=COBRADA" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+            "const factura = pm.response.json().find(f => f.id === Number(pm.collectionVariables.get('facturaId')));",
+            "pm.test('Aparece como COBRADA', () => pm.expect(factura).to.be.an('object'));",
+            "pm.test('Pendiente 0 y dos cobros', () => { pm.expect(factura.pendiente).to.eql(0); pm.expect(factura.cobros).to.have.lengthOf(2); });"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Paso 8 · Ficha 360 en CRM (I6)",
+      "description": "Son las dos consultas que hace CRM. Después, abre la ficha 360 del cliente en la web de CRM y comprueba que muestra el pedido y la factura.",
+      "item": [
+        {
+          "name": "Facturas del cliente",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/facturas?clienteId={{clienteId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+            "const facturas = pm.response.json();",
+            "pm.test('Solo facturas de este cliente', () => facturas.forEach(f => pm.expect(String(f.clienteId)).to.eql(pm.variables.get('clienteId'))));",
+            "pm.test('Incluye la factura COBRADA del escenario', () => { const f = facturas.find(x => x.numero === pm.collectionVariables.get('facturaNumero')); pm.expect(f.estado).to.eql('COBRADA'); pm.expect(f.pedidoId).to.eql(Number(pm.variables.get('pedidoId'))); });"
+          ] } }]
+        },
+        {
+          "name": "Pedidos del cliente",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/pedidos?clienteId={{clienteId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+            "const pedidos = pm.response.json();",
+            "pm.test('Solo pedidos de este cliente', () => pedidos.forEach(p => pm.expect(String(p.clienteId)).to.eql(pm.variables.get('clienteId'))));",
+            "pm.test('Incluye el pedido FACTURADO', () => pm.expect(pedidos.find(p => p.id === Number(pm.variables.get('pedidoId'))).estado).to.eql('FACTURADO'));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Datos para I9 (Marian y RRHH)",
+      "description": "Activa i9Listo=true cuando Marian publique /api/estadisticas/ventas-por-comercial. Compara su resultado con la suma de las facturas no anuladas del comercial en el mes, como dice el contrato.",
+      "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+        "if (pm.variables.get('i9Listo') !== 'true') pm.execution.skipRequest();"
+      ] } }],
+      "item": [
+        {
+          "name": "Sumar lo facturado por el comercial",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/facturas" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const mes = pm.collectionVariables.get('fechaFactura').slice(0, 7);",
+            "const comercial = Number(pm.collectionVariables.get('comercialId'));",
+            "const total = pm.response.json().filter(f => f.comercialId === comercial && f.estado !== 'ANULADA' && f.fechaEmision.startsWith(mes)).reduce((s, f) => s + f.total, 0);",
+            "pm.collectionVariables.set('esperadoI9', total.toFixed(2));",
+            "pm.test('Hay facturación del comercial en el mes', () => pm.expect(total).to.be.above(0));"
+          ] } }]
+        },
+        {
+          "name": "Ventas por comercial del mes",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "const [anio, mes] = pm.collectionVariables.get('fechaFactura').split('-');",
+              "pm.collectionVariables.set('anioI9', anio); pm.collectionVariables.set('mesI9', Number(mes));"
+            ] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const fila = pm.response.json().find(v => v.comercialId === Number(pm.collectionVariables.get('comercialId')));",
+              "pm.test('Coincide con la suma de facturas', () => pm.expect(fila.totalFacturado).to.be.closeTo(Number(pm.collectionVariables.get('esperadoI9')), 0.001));"
+            ] } }
+          ],
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/estadisticas/ventas-por-comercial?mes={{mesI9}}&anio={{anioI9}}" }
+        }
+      ]
+    }
+  ]
+}

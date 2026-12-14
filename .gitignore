@@ -7,6 +7,14 @@ AGENTS.md
 /Sprint0/CONTEXTO.md
 /ventas-service/target/
 
+# Archivos generados por Java y bases H2 locales
+*.class
+hs_err_pid*.log
+replay_pid*.log
+/ventas-service/**/*.mv.db
+/ventas-service/**/*.trace.db
+/ventas-service/**/*.lock.db
+
 # Configuración local de Eclipse y otros editores
 /ventas-service/**/bin/
 .classpath

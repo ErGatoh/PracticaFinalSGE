@@ -6,9 +6,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -28,6 +30,7 @@ public class GlobalExceptionHandler {
             case DATOS_INVALIDOS -> HttpStatus.BAD_REQUEST;
             case NO_ENCONTRADO -> HttpStatus.NOT_FOUND;
             case CONFLICTO -> HttpStatus.CONFLICT;
+            case DEPENDENCIA_NO_DISPONIBLE -> HttpStatus.SERVICE_UNAVAILABLE;
         };
         return respuesta(estado, ex.getMessage(), request);
     }
@@ -47,7 +50,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, HandlerMethodValidationException.class,
-            ConstraintViolationException.class})
+            ConstraintViolationException.class, MissingServletRequestParameterException.class})
     ResponseEntity<RespuestaError> parametrosInvalidos(HttpServletRequest request) {
         return respuesta(HttpStatus.BAD_REQUEST, "Revisa los identificadores y los filtros.", request);
     }
@@ -59,9 +62,10 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<RespuestaError> respuesta(HttpStatus estado, String mensaje,
                                                     HttpServletRequest request) {
-        return ResponseEntity.status(estado).body(new RespuestaError(
-                OffsetDateTime.now(reloj), estado.value(), estado.getReasonPhrase(),
-                mensaje, request.getRequestURI()));
+        return ResponseEntity.status(estado)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new RespuestaError(OffsetDateTime.now(reloj), estado.value(), estado.getReasonPhrase(),
+                        mensaje, request.getRequestURI()));
     }
 
     public record RespuestaError(OffsetDateTime timestamp, int status, String error,

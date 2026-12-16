@@ -1,0 +1,488 @@
+{
+  "info": {
+    "name": "ERP Meseta · Ventas · Sprint 3 · Adrián",
+    "description": "Pasos 4, 5 y 6 del escenario final (PDF, págs. 35-36). Ventas debe estar en modo REST (VENTAS_CATALOGO_REST=true) con Inventario real. Antes de ejecutar, pon en pedidoId el pedido de cinco MON-024 del paso 3 de Jorge. Ejecuta las carpetas en orden; la del paso 6 se ejecuta cuando Compras haya aprobado y recibido la reposición en su web.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "inventarioUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "pedidoId",
+      "value": "1"
+    },
+    {
+      "key": "clienteId",
+      "value": "3"
+    },
+    {
+      "key": "comercialId",
+      "value": "2"
+    },
+    {
+      "key": "productoId",
+      "value": "2"
+    }
+  ],
+  "item": [
+    {
+      "name": "Paso 4 · Servir más de lo que hay",
+      "description": "Crea un pedido de prueba con 10 unidades más que el stock de Inventario, lo confirma e intenta servirlo. Ventas debe responder 409 con un mensaje claro, el pedido seguir CONFIRMADO e Inventario no registrar ninguna SALIDA. Al final se cancela el pedido de prueba para que no quede pendiente.",
+      "item": [
+        {
+          "name": "Leer el stock en Inventario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const producto = pm.response.json();",
+                  "pm.test('Producto activo con stock', () => { pm.expect(producto.activo).to.eql(true); pm.expect(producto.stockActual).to.be.a('number'); });",
+                  "pm.collectionVariables.set('stockInicial', producto.stockActual);",
+                  "pm.collectionVariables.set('stockMinimo', producto.stockMinimo);",
+                  "pm.collectionVariables.set('cantidadExcesiva', producto.stockActual + 10);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "Crear un pedido de 10 unidades más",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test('Estado BORRADOR', () => pm.expect(pm.response.json().estado).to.eql('BORRADOR'));",
+                  "pm.collectionVariables.set('pedidoExcesoId', pm.response.json().id);",
+                  "pm.collectionVariables.set('pedidoExcesoNumero', pm.response.json().numero);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\": {{clienteId}}, \"comercialId\": {{comercialId}}, \"observaciones\": \"Prueba del paso 4: stock insuficiente\", \"lineas\": [{\"productoId\": {{productoId}}, \"cantidad\": {{cantidadExcesiva}}, \"descuento\": 0}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirmar el pedido de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CONFIRMADO', () => pm.expect(pm.response.json().estado).to.eql('CONFIRMADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoExcesoId}}/confirmar"
+          }
+        },
+        {
+          "name": "Rechazar servirlo por falta de stock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const error = pm.response.json();",
+                  "pm.test('Formato común de error', () => pm.expect(error).to.include.keys('timestamp', 'status', 'error', 'message', 'path'));",
+                  "pm.test('Mensaje claro con disponible y solicitado', () => {",
+                  "    pm.expect(error.message).to.include('Stock insuficiente');",
+                  "    pm.expect(error.message).to.include('disponible ' + pm.collectionVariables.get('stockInicial'));",
+                  "    pm.expect(error.message).to.include('solicitado ' + pm.collectionVariables.get('cantidadExcesiva'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoExcesoId}}/servir"
+          }
+        },
+        {
+          "name": "El pedido sigue CONFIRMADO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CONFIRMADO', () => pm.expect(pm.response.json().estado).to.eql('CONFIRMADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoExcesoId}}"
+          }
+        },
+        {
+          "name": "Inventario no registró ninguna SALIDA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const pv = pm.collectionVariables.get('pedidoExcesoNumero');",
+                  "pm.test('Sin salidas del pedido de prueba', () => pm.expect(pm.response.json().filter(m => m.referenciaExterna === pv)).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/movimientos?productoId={{productoId}}&tipo=SALIDA&referenciaExterna={{pedidoExcesoNumero}}"
+          }
+        },
+        {
+          "name": "El stock no ha cambiado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Stock igual que antes', () => pm.expect(pm.response.json().stockActual).to.eql(Number(pm.collectionVariables.get('stockInicial'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "Cancelar el pedido de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CANCELADO', () => pm.expect(pm.response.json().estado).to.eql('CANCELADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoExcesoId}}/cancelar"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Paso 5 · Confirmar y servir el pedido correcto",
+      "description": "Usa el pedido de cinco MON-024 del paso 3 (pedidoId). Lo confirma y lo sirve. Inventario debe mostrar una SALIDA con la referencia PV del pedido y, si el stock queda por debajo del mínimo, el producto en las alertas. Al terminar, el pedido queda SERVIDO para el paso 7 de Manuel.",
+      "item": [
+        {
+          "name": "El pedido del paso 3 está en BORRADOR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado BORRADOR', () => pm.expect(pm.response.json().estado).to.eql('BORRADOR'));",
+                  "const pedido = pm.response.json();",
+                  "const linea = pedido.lineas.find(l => String(l.productoId) === pm.variables.get('productoId'));",
+                  "pm.test('Tiene la línea del producto', () => pm.expect(linea).to.be.an('object'));",
+                  "pm.collectionVariables.set('pedidoNumero', pedido.numero);",
+                  "pm.collectionVariables.set('cantidadServida', linea ? linea.cantidad : 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}"
+          }
+        },
+        {
+          "name": "Stock antes de servir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('stockAntesServir', pm.response.json().stockActual);",
+                  "pm.collectionVariables.set('stockMinimo', pm.response.json().stockMinimo);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "Confirmar el pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado CONFIRMADO', () => pm.expect(pm.response.json().estado).to.eql('CONFIRMADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}/confirmar"
+          }
+        },
+        {
+          "name": "Servir el pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}/servir"
+          }
+        },
+        {
+          "name": "Inventario muestra la SALIDA con referencia PV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const pv = pm.collectionVariables.get('pedidoNumero');",
+                  "const salidas = pm.response.json().filter(m => m.referenciaExterna === pv);",
+                  "pm.test('Una SALIDA de VENTA con la referencia ' + pv, () => {",
+                  "    pm.expect(salidas).to.have.lengthOf(1);",
+                  "    pm.expect(salidas[0].tipo).to.eql('SALIDA');",
+                  "    pm.expect(salidas[0].origen).to.eql('VENTA');",
+                  "    pm.expect(salidas[0].cantidad).to.eql(Number(pm.collectionVariables.get('cantidadServida')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/movimientos?productoId={{productoId}}&tipo=SALIDA&referenciaExterna={{pedidoNumero}}"
+          }
+        },
+        {
+          "name": "El stock ha bajado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const esperado = Number(pm.collectionVariables.get('stockAntesServir')) - Number(pm.collectionVariables.get('cantidadServida'));",
+                  "pm.test('Stock tras la salida', () => pm.expect(pm.response.json().stockActual).to.eql(esperado));",
+                  "pm.collectionVariables.set('stockTrasServir', pm.response.json().stockActual);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "El producto aparece en alertas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.variables.get('productoId'));",
+                  "const bajo = Number(pm.collectionVariables.get('stockTrasServir')) < Number(pm.collectionVariables.get('stockMinimo'));",
+                  "pm.test(bajo ? 'Está en alertas (stock bajo mínimo)' : 'No está en alertas (stock suficiente)', () =>",
+                  "    pm.expect(pm.response.json().some(p => p.id === id)).to.eql(bajo));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/productos/bajo-minimo"
+          }
+        },
+        {
+          "name": "Rechazar cancelar un pedido servido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test('El mensaje indica el estado', () => pm.expect(pm.response.json().message).to.include('SERVIDO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}/cancelar"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Paso 6 · Reposición en Compras",
+      "description": "Ejecútala después de que Compras cargue la propuesta de reposición, la apruebe y reciba la mercancía en su web. Inventario debe mostrar una ENTRADA con referencia PC y el stock debe recuperarse. El pedido sigue SERVIDO, listo para que Manuel lo facture (paso 7).",
+      "item": [
+        {
+          "name": "Inventario muestra la ENTRADA con referencia PC",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const entradas = pm.response.json().filter(m => (m.referenciaExterna || '').startsWith('PC-'));",
+                  "pm.test('Hay una ENTRADA de COMPRA con referencia PC', () => {",
+                  "    pm.expect(entradas.length).to.be.above(0);",
+                  "    pm.expect(entradas[0].origen).to.eql('COMPRA');",
+                  "});",
+                  "if (entradas.length > 0) pm.collectionVariables.set('referenciaCompra', entradas[0].referenciaExterna);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/movimientos?productoId={{productoId}}&tipo=ENTRADA"
+          }
+        },
+        {
+          "name": "El stock se recupera",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const producto = pm.response.json();",
+                  "const trasServir = pm.collectionVariables.get('stockTrasServir');",
+                  "if (trasServir !== undefined && trasServir !== '') {",
+                  "    pm.test('Stock por encima del que quedó al servir', () => pm.expect(producto.stockActual).to.be.above(Number(trasServir)));",
+                  "}",
+                  "pm.test('Ya no está bajo mínimo', () => pm.expect(producto.bajoMinimo).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventarioUrl}}/api/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "El pedido sigue SERVIDO para Manuel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Estado SERVIDO', () => pm.expect(pm.response.json().estado).to.eql('SERVIDO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

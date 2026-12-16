@@ -39,6 +39,6 @@ Ventas consulta a CRM, Inventario y RRHH para tramitar pedidos y facturas. El m�
 
 ## Sprint 3 · Manuales y ensayos de integración
 
-Los manuales están enlazados al principio. Los ensayos de [Pedidos](Sprint3/jorge_sprint3.md) y [Facturación](Sprint3/manuel_sprint3.md) recogen las pruebas de alta, caída de RRHH, cobro y ficha 360 del cliente.
+Los manuales están enlazados al principio. Los ensayos de [Pedidos](Sprint3/jorge_sprint3.md), [Estados y stock](Sprint3/adrian_sprint3.md) y [Facturación](Sprint3/manuel_sprint3.md) recogen las pruebas de alta, stock insuficiente, salida y reposición en Inventario, caída de RRHH, cobro y ficha 360 del cliente.
 
 Se utilizó Codex como apoyo para redactar y comprobar los manuales y preparar capturas de la demo.
